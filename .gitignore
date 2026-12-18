@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+
+# 📄 .gitignore (맨 아래에 추가)
+# ===== OPICK 추가: 비밀값 · 개인 파일 =====
+!.env.example
+*.key
+*.p12
+secrets/
+Thumbs.db
+.idea/
+*.log
