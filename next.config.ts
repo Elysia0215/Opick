@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: false, // true → false (수업 kant-member 와 같게)
+  partialPrefetching: false, // true → false
   turbopack: {
     rules: {
       "*.css": {
