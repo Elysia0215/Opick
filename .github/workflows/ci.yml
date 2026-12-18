@@ -1,0 +1,24 @@
+# 📄 .github/workflows/ci.yml
+name: PR 자동 검사              # name = 깃허브 Actions 탭에 보이는 이름
+
+on:                             # on = 언제 실행할지
+  pull_request:                 # PR을 열거나 새로 push할 때
+  push:
+    branches: [main]            # main에 merge됐을 때도 한 번 더
+
+permissions:
+  contents: read                # 코드 읽기만 허용 (안전)
+
+jobs:
+  build:
+    name: lint · build
+    runs-on: ubuntu-latest      # 깃허브가 빌려주는 리눅스 컴퓨터에서 실행
+    steps:
+      - uses: actions/checkout@v4          # checkout = 코드 내려받기
+      - uses: actions/setup-node@v4        # Node.js 설치
+        with:
+          node-version: 22
+          cache: npm                       # 설치 속도 빠르게
+      - run: npm ci                        # ci = clean install(잠금 파일 그대로 설치)
+      - run: npm run lint                  # 코드 규칙 검사
+      - run: npm run build                 # 배포용으로 묶어 보기 (여기서 깨지면 빨간불)
