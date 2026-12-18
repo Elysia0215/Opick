@@ -50,3 +50,8 @@ secrets/
 Thumbs.db
 .idea/
 *.log
+
+# ===== DB 인증서: 팀원끼리 DM으로만 (강사님 안내) =====
+/certs
+*.cert
+*.crt
