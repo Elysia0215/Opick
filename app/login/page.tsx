@@ -1,6 +1,12 @@
 "use client";
 
 import Link from "next/link";
+// 로그인 서버 함수 가져오기
+import { login } from "./action";
+// 로그인 성공 후 페이지 이동하기
+import { useRouter } from "next/navigation";
+// 로그인 처리 중인지 기억하기
+import { useState } from "react";
 
 export default function LoginPage() {
   function handleLogin(event: React.FormEvent<HTMLFormElement>) {

@@ -1,25 +1,38 @@
 "use client";
 
 import Link from "next/link";
+import { signup } from "./action"; //회원가입 저장
+import { useRouter } from "next/navigation"; // 로그인 화면으로 이동하기
+import { useState } from "react"; // 가입 처리 중인지 기억하기
 
 export default function SignupPage() {
-  function handleSignup(event: React.FormEvent<HTMLFormElement>) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  //  async 시간걸리는 작업 처리
+  async function handleSignup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return; // 이미 처리 중이면 멈춰라
+    const formData = new FormData(event.currentTarget); //입력한 회원정보 모아 줘
 
-    const formData = new FormData(event.currentTarget);
+    setLoading(true); //가입 처리 시작
 
-    const email = formData.get("email");
-    const password = formData.get("password");
-    const passwordConfirm = formData.get("passwordConfirm");
-    const name = formData.get("member_name");
-    const phone = formData.get("phone");
+    try {
+      // 일단 실행해 봐
+      const result = await signup(formData); // action.ts 에 정봏를 보내고 결과 기다리기 **젤중요
 
-    if (password !== passwordConfirm) {
-      alert("비밀번호가 일치하지 않습니다.");
-      return;
+      alert(result.message); // 회원가입 처리 결과 확인 메세지
+
+      if (result.success) {
+        // 가입에 성공 했으면
+        router.push("/login"); // 로그인 페이지로 이동해라
+      }
+      // 실행중 오류가 발생하면
+    } catch {
+      alert("서버 연결 중 오류가 발생했습니다.");
+      // 성공하든실패하든 마지막
+    } finally {
+      setLoading(false); // 가입처리 종료
     }
-
-    alert("입력값 확인 완료!");
   }
 
   return (
@@ -73,8 +86,12 @@ export default function SignupPage() {
         className="border border-gray-300 rounded-xl p-3"
       />
 
-      <button type="submit" className="bg-purple-500 text-white rounded-xl p-3">
-        가입하기
+      <button
+        type="submit"
+        disabled={loading}
+        className="bg-purple-500 text-white rounded-xl p-3 hover:bg-purple-600 disabled:opacity-50"
+      >
+        {loading ? "가입 중..." : "가입하기"}
       </button>
 
       <p>
