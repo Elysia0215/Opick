@@ -1,7 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
+import { logOut } from "@/app/login/action";
 
-export default function Header() {
+// 로그인한 회원 정보를 가져오는 공통 함수
+import { getCurrentUser } from "@/lib/auth";
+
+export default async function Header() {
+  // 현재 로그인한 회원 정보 조회하기
+  const user = await getCurrentUser();
   return (
     <header className="sticky top-0 z-50 flex items-center justify-between bg-white px-10 py-5 shadow-sm">
       {/*로고 클릭 시 메인 페이지로 이동*/}
@@ -36,7 +42,25 @@ export default function Header() {
         </form>
 
         <Link href="/cart">장바구니</Link>
-        <Link href="/login">로그인</Link>
+        {/*로그인 상태에 따라 메뉴 변경하기*/}
+        {user ? (
+          // 로그인한 경우 회원이름 표시
+          <>
+            <span>{user.member_name}님</span>
+            {/*로그아웃 버튼 클릭 시 서버 액션 실행*/}
+            <form action={logOut}>
+              <button
+                type="submit"
+                className="cursor-pointer hover:text-primary"
+              >
+                로그아웃
+              </button>
+            </form>
+          </>
+        ) : (
+          // 로그인하지 않은 경우 로그인 버튼 표시
+          <Link href="/login">로그인</Link>
+        )}
       </div>
     </header>
   );
