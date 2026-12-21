@@ -1,6 +1,6 @@
 // 아이스크림 맛 1개의 모양 (data/21_baskinrobbins_icecream.json 의 items 한 칸)
 // 목록·검색에 쓰는 필드만 적어 둠. 필요하면 나중에 더 추가하기
-export interface Flavor {
+export type Flavor {
   id: string;
   product_seq: number;
   name: string;
