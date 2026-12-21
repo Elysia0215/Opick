@@ -89,7 +89,7 @@ export default function SignupPage() {
       <button
         type="submit"
         disabled={loading}
-        className="bg-purple-500 text-white rounded-xl p-3 hover:bg-purple-600 disabled:opacity-50"
+        className="bg-secondary text-white rounded-xl p-3 hover:brightness-90 disabled:opacity-50"
       >
         {loading ? "가입 중..." : "가입하기"}
       </button>

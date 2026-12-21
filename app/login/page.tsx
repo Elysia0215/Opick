@@ -73,8 +73,12 @@ export default function LoginPage() {
         required
       />
 
-      <button type="submit" className="bg-purple-500 text-white rounded-xl p-3">
-        로그인
+      <button
+        type="submit"
+        disabled={loading}
+        className="bg-secondary text-white rounded-xl p-3 hover:brightness-90 disabled:opacity-50"
+      >
+        {loading ? "로그인 중..." : "로그인"}
       </button>
 
       <p>

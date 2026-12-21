@@ -3,8 +3,8 @@ import Link from "next/link";
 export default function Header() {
   return (
     <header className="sticky top-0 z-50 flex items-center justify-between bg-white px-10 py-5 shadow-sm">
-      {/* 왼쪽 로고 */}
-      <Link href="/" className="text-3xl font-bold text-purple-500">
+      {/* OPICK 로고에 메인 컬러 적용*/}
+      <Link href="/" className="text-3xl font-bold text-primary">
         OPICK
       </Link>
 
