@@ -130,23 +130,69 @@ export default function FlavorList({ flavors }: FlavorListProps) {
           </option>
         ))}
       </select>
+
+      {/* // 5. 화면 그리기 (return)
+        //    ① 검색창 → <input value={검색어} onChange={(e) => ...e.target.value...} />
+        //       placeholder 는 "맛 이름이나 원물로 검색" 처럼
+        //    ② 알레르기 필터 → <select> + ALLERGENS.map()으로 <option> 만들기, 맨 앞에 "전체" 옵션(value="")
+        //    ③ 정렬 → <select> + 옵션 4개 (최신순 · 이름순 · 칼로리 낮은순 · 칼로리 높은순)
+        //       힌트: e.target.value 는 string 이라 as SortKey 붙여 주기 */}
+
+      <select
+        value={sortKey}
+        onChange={(s) => {
+          setSortKey(s.target.value as SortKey);
+          setPage(1);
+        }}
+      >
+        <option value="latest">최신순</option>
+        <option value="name">이름순</option>
+        <option value="calories-asc">칼로리 낮은 순</option>
+        <option value="calories-desc">칼로리 높은 순</option>
+      </select>
+
+      {sorted.length === 0 ? (
+        <p>검색 결과가 없어요</p>
+      ) : (
+        <ul>
+          {pageFlavors.map((fla) => (
+            <li key={fla.id}>
+              <img src={fla.image_url} alt={`${fla.name} 이미지`} width={120} />
+              <p>{fla.name}</p>
+              <p>{fla.name_en}</p>
+              <p>{fla.calories}</p>
+              <p>
+                {fla.composition.map((item) => (
+                  <span key={item}>{item} </span>
+                ))}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {sorted.length > 0 && (
+        <div>
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
+            <button key={num} onClick={() => setPage(num)}>
+              {num}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
-  // 5. 화면 그리기 (return)
-  //    ① 검색창 → <input value={검색어} onChange={(e) => ...e.target.value...} />
-  //       placeholder 는 "맛 이름이나 원물로 검색" 처럼
-  //    ② 알레르기 필터 → <select> + ALLERGENS.map()으로 <option> 만들기, 맨 앞에 "전체" 옵션(value="")
-  //    ③ 정렬 → <select> + 옵션 4개 (최신순 · 이름순 · 칼로리 낮은순 · 칼로리 높은순)
-  //       힌트: e.target.value 는 string 이라 as SortKey 붙여 주기
-  // 6. 결과가 0개인지에 따라 갈라지네
-  //    0개면 → "검색 결과가 없어요" 문구 보여 주기
-  //    있으면 → 잘라 둔 배열을 map()으로 카드 그리기
-  //       카드 안: 이미지(image_url) · 이름 · 영문 이름 · 칼로리 · 원물 목록(join(", "))
-  //       주의: map()으로 그릴 때 key={flavor.id} 꼭 넣기
-  //       힌트: 외부 이미지라 next/image 말고 그냥 <img> 쓰면 설정 없이 바로 보임
-  // 7. 페이지 버튼 그리기
-  //    힌트: Array.from({ length: 전체 페이지 수 }, (_, i) => i + 1).map(...)
-  //    지금 페이지 버튼은 → 색을 다르게 (className 안에서 삼항연산자)
-  //    결과가 0개면 → 페이지 버튼은 안 보여도 됨 (&& 로 조건부 렌더링)
-  // 8. FlavorList 완료!
 }
+// 6. 결과가 0개인지에 따라 갈라지네
+//    0개면 → "검색 결과가 없어요" 문구 보여 주기
+//    있으면 → 잘라 둔 배열을 map()으로 카드 그리기
+//       카드 안: 이미지(image_url) · 이름 · 영문 이름 · 칼로리 · 원물 목록(join(", "))
+//       주의: map()으로 그릴 때 key={flavor.id} 꼭 넣기
+//       힌트: 외부 이미지라 next/image 말고 그냥 <img> 쓰면 설정 없이 바로 보임
+
+// 7. 페이지 버튼 그리기
+//    힌트: Array.from({ length: 전체 페이지 수 }, (_, i) => i + 1).map(...)
+//    지금 페이지 버튼은 → 색을 다르게 (className 안에서 삼항연산자)
+//    결과가 0개면 → 페이지 버튼은 안 보여도 됨 (&& 로 조건부 렌더링)
+
+// 8. FlavorList 완료!
