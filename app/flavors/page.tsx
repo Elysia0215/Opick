@@ -1,21 +1,26 @@
-// 1. JSON 데이터를 가져와야지
-//    힌트: import 이름 from "@/data/21_baskinrobbins_icecream.json"
-//    주의: 맛 배열은 JSON 맨 바깥이 아니라 그 안의 items 에 들어 있음
-import data from "@/data/21_baskinrobbins_icecream.json";
-
-// 2. 화면을 그려 줄 FlavorList 컴포넌트랑 Flavor 타입도 가져오기
-//    힌트: FlavorList 는 같은 폴더의 "./FlavorList", 타입은 "@/types/flavor"
+import { pool } from "@/lib/db";
 
 import FlavorList from "./FlavorList";
 import type { Flavor } from "@/types/flavor";
+export const dynamic = "force-dynamic";
 
-export default function FlavorsPage() {
-  // 3. items 를 Flavor[] 타입으로 꺼내 두기
-  //    힌트: const flavors: Flavor[] = 데이터.items 모양
-  const flavors: Flavor[] = data.items;
-  // 4. 제목이랑 FlavorList 를 return 하기
-  //    힌트: <main> 안에 <h1>아이스크림 맛</h1> + <FlavorList flavors={...} />
-  //    주의: 이 파일은 서버 컴포넌트라 useState 를 쓰면 안 됨. 상태는 FlavorList 에서!
+export default async function FlavorsPage() {
+  const { rows } = await pool.query(`
+  SELECT f.flavor_id, f.product_seq, f.flavor_name, f.name_en, f.description, f.image_url,
+         f.calories, f.sugar_g::float AS sugar_g, f.protein_g::float AS protein_g,
+         f.weight, f.category, f.is_monthly, f.release_order,
+         COALESCE(array_agg(DISTINCT fi.flavor_ingredient_name) FILTER (WHERE fi.flavor_ingredient_name IS NOT NULL), '{}') AS ingredients,
+         COALESCE(array_agg(DISTINCT fa.allergen) FILTER (WHERE fa.allergen IS NOT NULL), '{}') AS allergens
+  FROM flavors f
+  LEFT JOIN flavor_ingredients fi ON fi.flavor_id = f.flavor_id
+  LEFT JOIN flavor_allergens  fa ON fa.flavor_id = f.flavor_id
+  WHERE f.flavor_status <> 'hidden'
+  GROUP BY f.flavor_id
+  ORDER BY f.release_order DESC
+`);
+
+  const flavors: Flavor[] = rows;
+
   return (
     <main>
       <h1>아이스크림 맛 선택</h1>

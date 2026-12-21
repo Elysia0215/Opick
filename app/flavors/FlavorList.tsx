@@ -24,8 +24,8 @@ const searchFlavors = (flavors: Flavor[], keyword: string): Flavor[] => {
   }
   return flavors.filter(
     (cream) =>
-      cream.name.includes(searchTrimmed) || // 이름에 검색어가 있거나
-      cream.composition.some((base) => base.includes(searchTrimmed)), // 원물 중 하나라도 검색어에 있으면 남기기
+      cream.flavor_name.includes(searchTrimmed) || // 이름에 검색어가 있거나
+      cream.ingredients.some((base) => base.includes(searchTrimmed)), // 원물 중 하나라도 검색어에 있으면 남기기
   );
 
   //    원물 중 하나라도 들어 있으면 → 남기기
@@ -65,9 +65,11 @@ const sortFlavors = (flavors: Flavor[], sortKey: SortKey): Flavor[] => {
   //    "calories-desc" 면 → 칼로리 높은 순 (b - a)
   switch (sortKey) {
     case "latest":
-      return copiedFlavor.sort((a, b) => b.product_seq - a.product_seq);
+      return copiedFlavor.sort((a, b) => b.release_order - a.release_order);
     case "name":
-      return copiedFlavor.sort((a, b) => a.name.localeCompare(b.name));
+      return copiedFlavor.sort((a, b) =>
+        a.flavor_name.localeCompare(b.flavor_name),
+      );
     case "calories-asc":
       return copiedFlavor.sort((a, b) => a.calories - b.calories);
     case "calories-desc":
@@ -156,13 +158,17 @@ export default function FlavorList({ flavors }: FlavorListProps) {
       ) : (
         <ul>
           {pageFlavors.map((fla) => (
-            <li key={fla.id}>
-              <img src={fla.image_url} alt={`${fla.name} 이미지`} width={120} />
-              <p>{fla.name}</p>
+            <li key={fla.flavor_id}>
+              <img
+                src={fla.image_url}
+                alt={`${fla.flavor_name} 이미지`}
+                width={120}
+              />
+              <p>{fla.flavor_name}</p>
               <p>{fla.name_en}</p>
               <p>{fla.calories}</p>
               <p>
-                {fla.composition.map((item) => (
+                {fla.ingredients.map((item) => (
                   <span key={item}>{item} </span>
                 ))}
               </p>
