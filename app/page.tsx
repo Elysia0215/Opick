@@ -12,7 +12,12 @@ const colors = [
 
 export default async function Home() {
   // Supabase에서 아이스크림 3개 조회
-  const result = await pool.query("SELECT * FROM flavors LIMIT 3");
+  const result = await pool.query(`
+    SELECT flavor_id, flavor_name, image_url, calories
+    FROM flavors
+    ORDER BY release_order DESC NULLS LAST
+    LIMIT 3
+    `);
 
   // 조회 결과를 배열로 저장
   const flavors = result.rows;
@@ -26,12 +31,18 @@ export default async function Home() {
     `);
   // 조회 결과에서 첫 번째 아이스크림 가져오기
   const monthlyFlavor = monthlyResult.rows[0];
+  // Supabase 에서 취향 태그 목록 조회하기
+  const tagResult = await pool.query(`
+    SELECT * FROM tags
+    `);
+
+  // 조회한 태그 목록을 배열로 저장하기
+  const tags = tagResult.rows;
 
   return (
     <main className="max-w-7xl mx-auto px-6 py-8">
       {/* 1. 메인 배너 */}
       <section className="relative flex items-center justify-between bg-surface rounded-3xl overflow-hidden min-h-[300px] px-12">
-        {" "}
         {/* 배너 왼쪽 소개 문구 */}
         <div>
           <p className="text-primary font-bold tracking-widest">
@@ -49,6 +60,13 @@ export default async function Home() {
           </p>
         </div>
         {/* 배너 오른쪽 이미지 */}
+        {monthlyFlavor?.image_url && (
+          <img
+            src={monthlyFlavor.image_url}
+            alt={monthlyFlavor.flavor_name}
+            className="w-72 h-72 object-contain"
+          />
+        )}
       </section>
 
       {/* 2. 오늘의 색깔 */}
@@ -68,7 +86,7 @@ export default async function Home() {
 
       {/* 3. 색상별 추천 맛 */}
       <section className="mt-6">
-        <h2 className="text-lg font-semibold">그 색 맛</h2>
+        <h2 className="text-lg font-semibold">새로 나온 맛</h2>
         {/* 아이스크림 카드 3열 배치 */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
           {flavors.map((flavor) => (
@@ -98,6 +116,17 @@ export default async function Home() {
       {/* 4. 취향 추천 맛 */}
       <section className="mt-12">
         <h2 className="text-2xl font-bold">취향 추천 맛</h2>
+        {/*취향 태그 목록 표시하기*/}
+        <div className="flex flex-wrap gap-3 mt-5">
+          {tags.map((tag) => (
+            <span
+              key={tag.tag_id}
+              className="bg-surface text-primary border border-primary rounded-full px-5 py-2 font-semibold"
+            >
+              #{tag.tag_name}
+            </span>
+          ))}
+        </div>
       </section>
 
       {/* 5. 주문하기 버튼 영역 */}
