@@ -1,22 +1,30 @@
 @import "tailwindcss";
 
 :root {
+  /*기본 배경색*/
   --background: #ffffff;
-  --foreground: #171717;
+  /*기본 글자색*/
+  --foreground: #33272a;
+  /*메인컬러 - 체리 핑크 */
+  --primary: #f04e98;
+  /* 서브 컬러 - 딥 블루 */
+  --secondary: #0054a6;
+  /* 포인트 컬러 - 민트 */
+  --accent: #bdede0;
+  /*연핑크배경*/
+  --surface: #fff5f9;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-surface: var(--surface);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
