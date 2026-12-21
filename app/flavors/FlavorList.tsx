@@ -124,11 +124,11 @@ export default function FlavorList({ flavors }: FlavorListProps) {
       >
         <option value={allergen}>전체</option>
 
-        {ALLERGENS.map((base) => {
+        {ALLERGENS.map((base) => (
           <option key={base} value={base}>
             {base}
-          </option>;
-        })}
+          </option>
+        ))}
       </select>
     </div>
   );
