@@ -1,69 +1,115 @@
-import Image from "next/image";
+// 메인 페이지
+import { pool } from "@/lib/db";
+// 오늘의 색깔 목록 (임시 데이터)
+const colors = [
+  "#FFB6C1", // 딸기
+  "#BDEDE0", // 민트
+  "#8B5A3C", // 초콜릿
+  "#FFE69A", // 바닐라
+  "#CDB4DB", // 블루베리
+  "#A8D8EA", // 소다
+];
 
-export default function Home() {
+export default async function Home() {
+  // Supabase에서 아이스크림 3개 조회
+  const result = await pool.query("SELECT * FROM flavors LIMIT 3");
+
+  // 조회 결과를 배열로 저장
+  const flavors = result.rows;
+  // 이달의 맛으로 지정된 아이스크림 1개 조회
+  const monthlyResult = await pool.query(`
+    SELECT flavor_id, flavor_name, description, image_url
+    FROM flavors
+    WHERE is_monthly = true
+    ORDER BY flavor_id 
+    LIMIT 1
+    `);
+  // 조회 결과에서 첫 번째 아이스크림 가져오기
+  const monthlyFlavor = monthlyResult.rows[0];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <main className="max-w-7xl mx-auto px-6 py-8">
+      {/* 1. 메인 배너 */}
+      <section className="relative flex items-center justify-between bg-surface rounded-3xl overflow-hidden min-h-[300px] px-12">
+        {" "}
+        {/* 배너 왼쪽 소개 문구 */}
+        <div>
+          <p className="text-primary font-bold tracking-widest">
+            FLAVOR OF THE MONTH
+          </p>
+
+          {/* 이달의 맛 이름 표시 */}
+          <h1 className="text-4xl font-bold mt-3">
+            {monthlyFlavor?.flavor_name ?? "달콤한 하루, OPICK"}
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+
+          {/* 이달의 맛 설명 표시 */}
+          <p className="mt-4 text-lg">
+            {monthlyFlavor?.description ?? "오늘은 어떤 맛을 골라볼까요?"}
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+        {/* 배너 오른쪽 이미지 */}
+      </section>
+
+      {/* 2. 오늘의 색깔 */}
+      <section className="mt-12">
+        <h2 className="text-2xl font-bold">오늘의 색깔</h2>
+        {/* 색상 목록 가로 배치 */}
+        <div className="flex gap-4 mt-6">
+          {colors.map((color) => (
+            <div
+              key={color}
+              className="w-14 h-14 rounded-full"
+              style={{ backgroundColor: color }}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          ))}
         </div>
-      </main>
-    </div>
+      </section>
+
+      {/* 3. 색상별 추천 맛 */}
+      <section className="mt-6">
+        <h2 className="text-lg font-semibold">그 색 맛</h2>
+        {/* 아이스크림 카드 3열 배치 */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+          {flavors.map((flavor) => (
+            <div
+              key={flavor.flavor_id}
+              className="border border-gray-200 rounded-2xl p-4"
+            >
+              {/* DB에서 가져온 아이스크림 이미지 표시 */}
+              <div className="h-48 bg-surface rounded-xl flex items-center justify-center">
+                <img
+                  src={flavor.image_url}
+                  alt={flavor.flavor_name}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+
+              {/* 아이스크림 이름 */}
+              <h3 className="mt-4 text-lg font-bold">{flavor.flavor_name}</h3>
+
+              {/* 아이스크림 칼로리 */}
+              <p className="text-gray-500 mt-1">{flavor.calories} kcal</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. 취향 추천 맛 */}
+      <section className="mt-12">
+        <h2 className="text-2xl font-bold">취향 추천 맛</h2>
+      </section>
+
+      {/* 5. 주문하기 버튼 영역 */}
+      <div className="flex justify-center mt-12 mb-16">
+        <button
+          type="button"
+          disabled
+          className="bg-secondary text-white px-12 py-4 rounded-full font-bold"
+        >
+          주문하기
+        </button>
+      </div>
+    </main>
   );
 }

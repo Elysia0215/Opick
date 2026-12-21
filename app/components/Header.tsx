@@ -9,7 +9,7 @@ export default async function Header() {
   // 현재 로그인한 회원 정보 조회하기
   const user = await getCurrentUser();
   return (
-    <header className="sticky top-0 z-50 flex items-center justify-between bg-white px-10 py-5 shadow-sm">
+    <header className="sticky top-0 z-50 flex items-center bg-white px-10 py-5 shadow-sm">
       {/*로고 클릭 시 메인 페이지로 이동*/}
       <Link href="/" className="flex items-center gap-2">
         {/*아이스크림 로고 이미지*/}
@@ -24,14 +24,14 @@ export default async function Header() {
       </Link>
 
       {/* 가운데 메뉴 */}
-      <nav className="flex gap-8 font-semibold">
+      <nav className="flex gap-8 font-semibold ml-12">
         <Link href="/flavors">전체 메뉴</Link>
         <Link href="/recommend">추천 메뉴</Link>
         <Link href="/order">주문하기</Link>
       </nav>
 
       {/* 오른쪽 메뉴 */}
-      <div className="flex items-center gap-5">
+      <div className="flex items-center gap-5 ml-auto">
         <form action="/search">
           <input
             type="search"
