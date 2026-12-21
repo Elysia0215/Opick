@@ -9,6 +9,14 @@ const PAGE_SIZE = 8; // 한 페이지에 보여 줄 맛 개수
 // 알레르기 필터 고를 때 쓸 목록 ("" 이면 전체 보기)
 const ALLERGENS = ["우유", "대두", "계란", "밀", "쇠고기", "땅콩", "복숭아"];
 
+// [카드 꾸미기 1] 배지 기준 숫자 2개를 상수로 만들어 두기
+//    DB badge_rules 표 기준: 저당 = 당류 17g 이하, 고단백 = 단백질 6g 이상
+//    힌트: PAGE_SIZE 처럼 const 이름 = 숫자; 모양 (이름은 대문자로, 예: SUGAR_MAX)
+//    이렇게 숫자에 이름을 붙여 두면 카드 안에서 17 이 뭔지 헷갈리지 않음
+
+const SUGAR_MAX = 17;
+const PROTEIN_MIN = 6;
+
 type FlavorListProps = {
   flavors: Flavor[];
 };
@@ -53,6 +61,20 @@ const filterByAllergen = (
 };
 
 // ─────────────────────────────────────────────
+// [저당 1] 필터: "저당만 보기"를 켰으면 당류가 기준 이하인 맛만 남기기
+// ─────────────────────────────────────────────
+//    힌트: 바로 위 filterByAllergen 과 똑같은 모양으로 만들기
+//    이름은 filterLowSugar, 매개변수는 (flavors: Flavor[], onlyLowSugar: boolean), 반환은 Flavor[]
+//
+// 1. 안 켰으면(false) → flavors 그대로 return
+//    힌트: if (!onlyLowSugar) 모양. ! 는 "아니면" 이라는 뜻
+//
+// 2. 켰으면 → sugar_g 가 SUGAR_MAX 이하인 맛만 남기기
+//    힌트: filter() + <= . 카드 배지에서 쓴 조건을 그대로 쓰면 됨
+//
+// 3. filterLowSugar 완료!
+
+// ─────────────────────────────────────────────
 // 정렬: 고른 기준대로 순서 바꾸기
 // ─────────────────────────────────────────────
 const sortFlavors = (flavors: Flavor[], sortKey: SortKey): Flavor[] => {
@@ -88,11 +110,18 @@ export default function FlavorList({ flavors }: FlavorListProps) {
   const [allergen, setAllergen] = useState<string>("");
   const [sortKey, setSortKey] = useState<SortKey>("latest");
   const [page, setPage] = useState<number>(1);
+  // [저당 2] "저당만 보기"를 켰는지 기억할 state 하나 더 만들기
+  //    힌트: 켰다/껐다 두 가지뿐이라 boolean. 처음엔 꺼져 있으니까 false
+  //    이름 예: onlyLowSugar, setOnlyLowSugar
 
   // 2. 검색 → 필터 → 정렬 순서로 차례차례 걸러 낸 배열 만들기
   //    힌트: 위에서 만든 함수 3개를 앞 결과를 다음 함수에 넣는 식으로 이어 쓰기
   const searched = searchFlavors(flavors, keyword);
   const filtered = filterByAllergen(searched, allergen);
+  // [저당 3] 알레르기 필터 다음에 저당 필터 한 번 더 거르기
+  //    힌트: const lowSugared = filterLowSugar(앞 결과, state 값);
+  //    주의: 바로 아래 sortFlavors 에 넣는 것도 filtered → 새 이름으로 바꿔야 함!
+  //          안 바꾸면 저당 필터가 화면에 반영이 안 됨
   const sorted = sortFlavors(filtered, sortKey);
   // 3. 페이지 계산하기
   //    전체 페이지 수 → Math.ceil(걸러 낸 개수 / PAGE_SIZE)
@@ -114,7 +143,7 @@ export default function FlavorList({ flavors }: FlavorListProps) {
           setKeyword(e.target.value);
           setPage(1);
         }}
-        placeholder="🍨 원하는 맛을 입력해주세요 🍨"
+        placeholder="🍨 맛을 골라주세요 🍨"
       />
 
       <select
@@ -153,25 +182,81 @@ export default function FlavorList({ flavors }: FlavorListProps) {
         <option value="calories-desc">칼로리 높은 순</option>
       </select>
 
+      {/* [저당 4] [저당만 보기] 체크박스 만들기
+          모양: <label> 로 체크박스와 글자를 같이 감싸기 (글자를 눌러도 체크됨)
+          힌트: <input type="checkbox" checked={state 값} onChange={(e) => ...} />
+          주의: 체크박스는 e.target.value 가 아니라 e.target.checked (true/false 가 들어 있음)
+          주의: 위 select 들처럼 setPage(1) 도 같이 부르기
+          [저당 5] 저당만 보기 완료! 저장하고 화면에서 켜고 꺼 보기 */}
+
       {sorted.length === 0 ? (
         <p>검색 결과가 없어요</p>
       ) : (
-        <ul>
+        // [카드 꾸미기 2] 카드를 한 줄에 3개씩 격자로 놓기
+        //    힌트: <ul> 에 className 넣기. Tailwind 로 grid · grid-cols-3 · gap-5
+        //    주의: JSX 안에서는 class 가 아니라 className!
+
+        <ul className="grid grid-cols-3 gap-5 -between">
           {pageFlavors.map((fla) => (
-            <li key={fla.flavor_id}>
+            <li
+              key={fla.flavor_id}
+              className="border rounded-lg p-3 flex flex-col"
+            >
               <img
+                className="self-center"
                 src={fla.image_url}
                 alt={`${fla.flavor_name} 이미지`}
                 width={120}
               />
               <p>{fla.flavor_name}</p>
               <p>{fla.name_en}</p>
-              <p>{fla.calories}</p>
-              <p>
-                {fla.ingredients.map((item) => (
-                  <span key={item}>{item} </span>
-                ))}
-              </p>
+              {/* [카드 꾸미기 3] 칼로리 뒤에 단위 붙이기
+                  힌트: {fla.calories} 바로 뒤에 글자 kcal 쓰기 (중괄호 밖에!) */}
+              <p className="mb-4">{fla.calories} kcal</p>
+
+              {/* [카드 꾸미기 4] 저당 · 고단백 배지 보여 주기
+                  당류(sugar_g)가 기준 이하면 → <span>저당</span> 보여 주기
+                  단백질(protein_g)이 기준 이상이면 → <span>고단백</span> 보여 주기
+                  아니면 → 아무것도 안 보여 줌
+                  힌트: {조건 && <span>...</span>} 모양 (페이지 버튼에서 쓴 && 와 같음)
+                  힌트: 기준 숫자는 [카드 꾸미기 1] 에서 만든 상수 쓰기 (이하는 <=, 이상은 >=)
+                  두 배지를 <div> 하나로 감싸면 나란히 놓기 편함 */}
+              {sorted.length > 0 && (
+                <div className="flex gap-1">
+                  {fla.sugar_g <= SUGAR_MAX && (
+                    <span className=" rounded-full px-2 text-xs bg-amber-100">
+                      저당
+                    </span>
+                  )}
+                  {fla.protein_g >= PROTEIN_MIN && (
+                    <span className=" rounded-full px-2 text-xs bg-cyan-100">
+                      고단백
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* [카드 꾸미기 5] 알레르기 라벨 "알레르기: 우유, 계란" 보여 주기
+                  힌트: 배열을 글자 하나로 이을 때 → 배열.join(", ")
+                  (원물처럼 map 으로 span 을 만들어도 되지만, 쉼표로 잇는 건 join 이 제일 간단함)
+                  주의: 알레르기가 없는 맛은 빈 배열이라 "알레르기: " 만 덩그러니 남음
+                        → 길이가 0보다 클 때만 보여 주기 (&& 또 사용) */}
+
+              <div className="flex flex-col mt-auto">
+                <p className="sm-5 text-sm ">
+                  재료:
+                  {fla.ingredients.map((item) => (
+                    <span key={item}>{item} </span>
+                  ))}
+                </p>
+                {fla.allergens.length > 0 && (
+                  <p className="mt-0.5 text-sm bg-red-100">
+                    알레르기: {fla.allergens.join(", ")}
+                  </p>
+                )}
+              </div>
+
+              {/* [카드 꾸미기 6] 카드 꾸미기 완료! 저장하고 npm run dev 로 /flavors 확인 */}
             </li>
           ))}
         </ul>

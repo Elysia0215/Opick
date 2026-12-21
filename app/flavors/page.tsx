@@ -23,7 +23,7 @@ export default async function FlavorsPage() {
 
   return (
     <main>
-      <h1>아이스크림 맛 선택</h1>
+      <h1>전체 메뉴</h1>
       <FlavorList flavors={flavors} />
     </main>
   );
