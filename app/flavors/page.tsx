@@ -5,13 +5,13 @@
 // 2. 화면을 그려 줄 FlavorList 컴포넌트랑 Flavor 타입도 가져오기
 //    힌트: FlavorList 는 같은 폴더의 "./FlavorList", 타입은 "@/types/flavor"
 
-export default function FlavorsPage() {
-  // 3. items 를 Flavor[] 타입으로 꺼내 두기
-  //    힌트: const flavors: Flavor[] = 데이터.items 모양
+// export default function FlavorsPage() {
+// 3. items 를 Flavor[] 타입으로 꺼내 두기
+//    힌트: const flavors: Flavor[] = 데이터.items 모양
 
-  // 4. 제목이랑 FlavorList 를 return 하기
-  //    힌트: <main> 안에 <h1>아이스크림 맛</h1> + <FlavorList flavors={...} />
-  //    주의: 이 파일은 서버 컴포넌트라 useState 를 쓰면 안 됨. 상태는 FlavorList 에서!
+// 4. 제목이랑 FlavorList 를 return 하기
+//    힌트: <main> 안에 <h1>아이스크림 맛</h1> + <FlavorList flavors={...} />
+//    주의: 이 파일은 서버 컴포넌트라 useState 를 쓰면 안 됨. 상태는 FlavorList 에서!
 
-  // 5. /flavors 페이지 완료!
-}
+// 5. /flavors 페이지 완료!
+// }
