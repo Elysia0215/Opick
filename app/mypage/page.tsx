@@ -10,6 +10,14 @@ import {
   updateProfile,
   withdrawMember,
 } from "./action";
+// DB 주문 상태를 사용자에게 보여줄 한글로 변환
+const orderStatusLabels: Record<string, string> = {
+  paid: "주문완료",
+  preparing: "준비중",
+  ready: "픽업가능",
+  done: "수령완료",
+  canceled: "취소",
+};
 // 마이페이지
 export default async function Mypage({
   searchParams,
@@ -18,10 +26,11 @@ export default async function Mypage({
     withdraw?: string;
     period?: string;
     page?: string;
+    sugarGoalError?: string;
   }>;
 }) {
-  // URL 에서 탈퇴 결과와 주문 조회 기간 가져오기
-  const { withdraw, period, page } = await searchParams;
+  // URL에서 탈퇴 결과, 조회 기간, 당류 입력 오류 가져오기
+  const { withdraw, period, page, sugarGoalError } = await searchParams;
 
   // 조회기간 설정 (기본값: 최근 1개월)
   const selectedPeriod = period === "3" || period === "all" ? period : "1";
@@ -178,7 +187,7 @@ export default async function Mypage({
                       {/* 현재 주문 상태 강조 */}
                       <span
                         className={`rounded-full border px-3 py-2 text-sm ${
-                          recentOrder.order_status === status
+                          orderStatusLabels[recentOrder.order_status] === status
                             ? "bg-primary text-white"
                             : "bg-white text-gray-500"
                         }`}
@@ -194,7 +203,11 @@ export default async function Mypage({
               </div>
 
               {/* 실제 DB에 저장된 주문 상태 표시 */}
-              <p className="text-sm">현재 상태: {recentOrder.order_status}</p>
+              <p className="text-sm">
+                현재 상태:{" "}
+                {orderStatusLabels[recentOrder.order_status] ??
+                  recentOrder.order_status}
+              </p>
 
               {/* 주문 상품 영양정보 합계 */}
               {/* 최근 주문에 포함된 상품 표시 */}
@@ -318,13 +331,19 @@ export default async function Mypage({
                   name="sugarGoal"
                   defaultValue={user.sugar_goal_g ?? ""}
                   min={1}
+                  max={999}
                   step={1}
                   required
                   className="w-full border rounded-xl p-3"
                 />
                 <span>g</span>
               </div>
-
+              {/* 입력값이 허용 범위를 벗어나면 오류 메시지 표시 */}
+              {sugarGoalError === "invalid" && (
+                <p role="alert" className="text-red-500 text-sm">
+                  1부터 999 사이의 정수를 입력해주세요.
+                </p>
+              )}
               {/*당류 목표 저장 버튼*/}
               <button
                 type="submit"
@@ -376,7 +395,6 @@ export default async function Mypage({
       {/* 회원 탈퇴 영역 */}
       {/* 전체 주문 내역 영역 */}
       <section className="mt-12">
-        <h2 className="text-xl font-bold mb-6">주문 내역</h2>
         {/* 주문 내역 제목과 기간 선택 영역 */}
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-bold">주문 내역</h2>
@@ -444,7 +462,9 @@ export default async function Mypage({
 
               <span>{Number(order.total_price).toLocaleString()}원</span>
 
-              <span>{order.order_status}</span>
+              <span>
+                {orderStatusLabels[order.order_status] ?? order.order_status}
+              </span>
 
               <span className="text-primary underline">상세</span>
             </summary>
@@ -502,47 +522,49 @@ export default async function Mypage({
           );
         })}
       </nav>
-      <details className="mt-12 text-right" open={withdraw === "invalid"}>
-        <summary className="cursor-pointer text-sm text-gray-500 underline">
-          회원 탈퇴
-        </summary>
+      {user.role !== "admin" && (
+        <details className="mt-12 text-right" open={withdraw === "invalid"}>
+          <summary className="cursor-pointer text-sm text-gray-500 underline">
+            회원 탈퇴
+          </summary>
 
-        {/* 회원 탈퇴 확인 폼 */}
-        <form
-          action={withdrawMember}
-          className="max-w-sm ml-auto mt-4 border rounded-xl p-5"
-        >
-          <p className="font-bold">정말 탈퇴하시겠어요?</p>
-
-          <p className="text-sm text-gray-500 my-3">
-            탈퇴하면 해당 계정으로 로그인할 수 없습니다.
-          </p>
-
-          {/* 비밀번호 확인 입력창 */}
-          <input
-            type="password"
-            name="password"
-            placeholder="현재 비밀번호 입력"
-            required
-            className="w-full border rounded-lg p-3"
-          />
-
-          {/* 비밀번호가 틀렸을 때 오류 표시 */}
-          {withdraw === "invalid" && (
-            <p className="text-red-500 text-sm mt-2">
-              회원 탈퇴에 실패했습니다. 비밀번호를 확인해주세요.
-            </p>
-          )}
-
-          {/* 최종 탈퇴 버튼 */}
-          <button
-            type="submit"
-            className="w-full bg-red-500 text-white rounded-lg py-3 mt-4"
+          {/* 회원 탈퇴 확인 폼 */}
+          <form
+            action={withdrawMember}
+            className="max-w-sm ml-auto mt-4 border rounded-xl p-5"
           >
-            탈퇴하기
-          </button>
-        </form>
-      </details>
+            <p className="font-bold">정말 탈퇴하시겠어요?</p>
+
+            <p className="text-sm text-gray-500 my-3">
+              탈퇴하면 해당 계정으로 로그인할 수 없습니다.
+            </p>
+
+            {/* 비밀번호 확인 입력창 */}
+            <input
+              type="password"
+              name="password"
+              placeholder="현재 비밀번호 입력"
+              required
+              className="w-full border rounded-lg p-3"
+            />
+
+            {/* 비밀번호가 틀렸을 때 오류 표시 */}
+            {withdraw === "invalid" && (
+              <p className="text-red-500 text-sm mt-2">
+                회원 탈퇴에 실패했습니다. 비밀번호를 확인해주세요.
+              </p>
+            )}
+
+            {/* 최종 탈퇴 버튼 */}
+            <button
+              type="submit"
+              className="w-full bg-red-500 text-white rounded-lg py-3 mt-4"
+            >
+              탈퇴하기
+            </button>
+          </form>
+        </details>
+      )}
     </main>
   );
 }

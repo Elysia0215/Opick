@@ -27,7 +27,10 @@ export async function withdrawMember(formData: FormData) {
   if (!user) {
     redirect("/login");
   }
-
+  // 관리자 계정은 회원 탈퇴 불가능
+  if (user.role === "admin") {
+    redirect("/mypage");
+  }
   // 입력한 비밀번호 가져오기
   const password = String(formData.get("password") ?? "");
 
@@ -154,8 +157,9 @@ export async function saveSugarGoal(formData: FormData) {
   const sugarGoal = Number(formData.get("sugarGoal"));
 
   // 올바른 양의 정수인지 확인
-  if (!Number.isSafeInteger(sugarGoal) || sugarGoal <= 0) {
-    throw new Error("올바른 숫자를 입력해주세요.");
+  // 입력값이 양의 정수이고 최대 입력 범위 이내인지 확인
+  if (!Number.isSafeInteger(sugarGoal) || sugarGoal <= 0 || sugarGoal > 999) {
+    redirect("/mypage?sugarGoalError=invalid");
   }
 
   // 로그인한 회원의 당류 목표만 수정
