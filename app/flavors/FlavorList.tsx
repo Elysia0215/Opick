@@ -12,6 +12,7 @@ import {
 import type { Flavor, SortKey } from "@/types/flavor";
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image"; // 큰 원본 사진을 화면 크기에 맞게 줄여서 보내 줌
 
 const PAGE_SIZE = 9; // 한 페이지에 보여 줄 맛 개수 (와이어프레임 3번: 한 줄 3개 × 3줄)
 
@@ -195,11 +196,12 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
                     : ""
                 }`}
               >
-                <img
+                <Image
                   className="self-center transition duration-300 group-hover:scale-120"
                   src={fla.image_url}
                   alt={`${fla.flavor_name} 이미지`}
                   width={120}
+                  height={120}
                 />
                 {/* 맛 이름 + 품절이면 [품절] 배지 */}
                 <div className="flex items-center gap-2 bg-amber-50">
