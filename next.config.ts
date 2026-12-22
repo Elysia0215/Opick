@@ -1,7 +1,17 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  images: {
+    // DB에 등록된 맛 사진 주소의 도메인과 경로만 허용한다
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "www.baskinrobbins.co.kr",
+        port: "",
+        pathname: "/upload/**",
+      },
+    ],
+  },
   experimental: {
     agentFeedback: true,
   },
