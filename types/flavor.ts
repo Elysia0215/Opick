@@ -28,7 +28,12 @@ export type Flavor = {
 // [정렬 1] 와이어프레임 3번 정렬에 "당류 낮은 순" 추가됨 (맛마다 가격이 같아서 가격순 대신)
 //    힌트: 맨 끝에 | "sugar-asc" 하나 더 붙이기
 //    주의: 여기만 바꾸면 끝이 아님 → FlavorList 의 [정렬 2] [정렬 3] 도 같이
-export type SortKey = "latest" | "name" | "calories-asc" | "calories-desc";
+export type SortKey =
+  | "latest"
+  | "name"
+  | "calories-asc"
+  | "calories-desc"
+  | "sugar-asc";
 
 // 판매 상태 3가지: on_sale = 판매중 · sold_out = 품절 · hidden = 숨김(목록에 안 나옴)
 // (재고 개수는 안 씀: 통에서 퍼 주는 거라 판매중/품절로만 관리하기로 함)

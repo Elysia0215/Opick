@@ -3,7 +3,7 @@
 // "use server" 는 지우지 말기! 이 파일 함수는 브라우저가 아니라 서버에서 실행됨
 
 import { pool } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/admin"; // 팀장님 공통 함수 (#75)
 // (저장 뒤 화면 돌아가기는 redirect 를 쓸 거라 refresh 는 안 써도 됨 → 나중에 지워도 됨)
 import { refresh } from "next/cache";
 
@@ -11,11 +11,9 @@ import { refresh } from "next/cache";
 // [사이즈 4] 사이즈 한 줄 저장하기
 // ─────────────────────────────────────────────
 export async function updateSize(formData: FormData) {
-  // 1. 관리자인지 먼저 확인해야지
-  //    힌트: const user = await getCurrentUser();
-  //    로그인 안 했거나(null) role 이 "admin" 이 아니면 → throw new Error("관리자만 바꿀 수 있어요");
-  //    주의: 화면은 채연님 layout 이 막아 주지만, 저장 함수는 여기서 꼭 한 번 더!
-  //          이 함수는 화면을 안 거치고도 부를 수 있어서 (채연님 쪽에 공통 함수가 생기면 그걸 써도 됨)
+  // 1. 관리자인지 먼저 확인해야지 → 첫 줄에 한 줄: await requireAdmin();
+  //    (비로그인은 로그인 화면, 일반 회원은 홈으로 알아서 보내 줌)
+  //    주의: 화면(page.tsx)에서 막았어도 여기서 꼭 한 번 더! 저장 함수는 화면을 안 거치고도 부를 수 있음
 
   // 2. 폼에서 값 꺼내기 (와이어프레임 「사이즈 수정」 폼의 칸 6개)
   //    힌트: formData.get("size_id") 처럼 <input name="..."> 의 name 으로 꺼냄
@@ -48,7 +46,7 @@ export async function updateSize(formData: FormData) {
 // [용기 3] 용기 추가금 저장하기
 // ─────────────────────────────────────────────
 export async function updateContainer(formData: FormData) {
-  // 1. 관리자 확인 (updateSize 1번과 똑같이)
+  // 1. 관리자 확인 → 첫 줄에 await requireAdmin();  (updateSize 1번과 똑같이)
 
   // 2. container_id · container_name · extra_price 꺼내기 (숫자 칸은 Number)
 
@@ -63,5 +61,5 @@ export async function updateContainer(formData: FormData) {
 
 // 빈 틀이라 지금은 안 쓰는 import 경고가 남아 있음 → 위 함수를 채우면 사라짐
 void pool;
-void getCurrentUser;
+void requireAdmin;
 void refresh;
