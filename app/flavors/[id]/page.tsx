@@ -45,8 +45,7 @@ export default async function FlavorDetailPage({
   //            힌트: 객체 하나로 짝 만들기 { light: "가벼움", medium: "보통", heavy: "무거움" }
   //    알레르기: 목록 카드처럼 길이 > 0 일 때만 "알레르기: ..." (와이어프레임엔 없지만 있으면 좋음)
   //    배치: 사진과 정보를 가로로 → 바깥 <div className="flex gap-12">
-  //    [상세 공유] 팀장님 표시: 성분표 · 원물 · 알레르기는 8번 팝업(동현님)에서도 같이 씀
-  //       → 이 세 가지는 여기 직접 쓰지 말고 app/components/FlavorInfo.tsx 에 만들고 <FlavorInfo flavor={flavor} /> 로 부르기
+  //    (8번 맛 설명 팝업은 동현님이 따로 만들기로 함 → 여기 성분표는 나만 씀)
   //    #태그 3개(이름 아래): DB 에 tags · flavor_tags 표가 있음 → 2번 SQL 에 JOIN 해서 가져오기 (도전, 마지막에)
   //
   //    ── 와이어프레임 4-2 에서 새로 생긴 것 ──
