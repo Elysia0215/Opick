@@ -32,3 +32,160 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+/* 관리자 화면 공통 모양
+   여기만 고치면 이 이름을 쓴 관리자 화면이 전부 같이 바뀜
+   @layer components = 부품(component) 모음 칸
+   @apply = 적용하다. Tailwind 클래스들을 이름 하나에 담음 */
+@layer components {
+  /* ===== 제목 · 메뉴 · 상자 ===== */
+
+  /* 화면 맨 위 큰 제목
+     뜻: text-2xl = 글자 24px, font-bold = 굵게
+     사용: <h1 className="admin-title">맛 관리</h1> */
+  .admin-title {
+    @apply text-2xl font-bold;
+  }
+
+  /* 왼쪽 메뉴 한 칸
+     뜻: min-h-11 = 최소 높이 44px, hover = 마우스 올렸을 때 (흰색)
+     사용: <Link className="admin-menu-item"> */
+  .admin-menu-item {
+    @apply flex min-h-11 items-center rounded-md px-3 text-[15px] hover:bg-white;
+  }
+
+  /* 흰 상자 (등록·수정 폼, 대시보드 묶음)
+     뜻: rounded = 모서리 둥글게, p-5 = 안쪽 여백 20px
+     사용: <section className="admin-card"> */
+  .admin-card {
+    @apply rounded-lg border border-gray-300 bg-white p-5;
+  }
+
+  /* 상자 안 작은 제목
+     뜻: text-lg = 글자 18px
+     사용: <h2 className="admin-card-title"> */
+  .admin-card-title {
+    @apply text-lg font-bold;
+  }
+
+  /* 안내 문구 상자
+     뜻: bg-surface = 연분홍 배경 (위쪽 :root에 정한 색)
+     사용: <p className="admin-notice"> */
+  .admin-notice {
+    @apply rounded-md border border-gray-200 bg-surface px-4 py-3 text-sm;
+  }
+
+  /* ===== 버튼 ===== */
+
+  /* 버튼 기본 모양 (검색, 취소)
+     뜻: disabled = 못 누르는 상태 (흐려짐), whitespace-nowrap = 글자 줄바꿈 안 함
+     사용: <button className="admin-btn"> */
+  .admin-btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-gray-400 bg-white px-5 text-[15px] font-semibold whitespace-nowrap hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* 중요한 파란 버튼 (저장, 등록)
+     뜻: bg-secondary = 우리 프로젝트 파란색, brightness-90 = 마우스 올리면 조금 어둡게
+     사용: <button className="admin-btn admin-btn-main"> (admin-btn과 같이) */
+  .admin-btn-main {
+    @apply border-secondary bg-secondary text-white hover:bg-secondary hover:brightness-90;
+  }
+
+  /* 표 안의 작은 버튼 (수정, 삭제)
+     뜻: min-h-9 = 최소 높이 36px
+     사용: <button className="admin-btn admin-btn-small"> (admin-btn과 같이) */
+  .admin-btn-small {
+    @apply min-h-9 px-3 text-sm;
+  }
+
+  /* ===== 표 ===== */
+
+  /* 표를 감싸는 둥근 테두리
+     뜻: overflow-x-auto = 화면이 좁으면 표만 옆으로 스크롤
+     사용: <div className="admin-table-box"> 안에 <table> 넣기 */
+  .admin-table-box {
+    @apply overflow-x-auto rounded-lg border border-gray-300 bg-white;
+  }
+
+  /* 표 전체
+     뜻: w-full = 가로 꽉 채움, text-sm = 글자 14px
+     사용: <table className="admin-table"> (아래 th, td는 자동 적용) */
+  .admin-table {
+    @apply w-full text-sm;
+  }
+
+  /* 표 머리글 칸 (th = table header)
+     뜻: border-b = 아래 선, text-left = 왼쪽 정렬 */
+  .admin-table th {
+    @apply border-b border-gray-300 bg-surface px-3.5 py-3 text-left font-semibold whitespace-nowrap;
+  }
+
+  /* 표 내용 칸 (td = table data)
+     뜻: align-middle = 세로 가운데 */
+  .admin-table td {
+    @apply border-b border-gray-200 px-3.5 py-2.5 align-middle;
+  }
+
+  /* 표 마지막 줄 (tr = table row, last-child = 마지막 것)
+     뜻: border-b-0 = 아래 선 없앰 (바깥 테두리와 겹쳐서) */
+  .admin-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  /* ===== 입력칸 · 스위치 ===== */
+
+  /* 입력칸 이름 + 입력칸 묶음
+     뜻: flex-col = 세로로 쌓기, gap-1.5 = 사이 간격 6px
+     사용: <label className="admin-label">맛 이름 <input /></label> */
+  .admin-label {
+    @apply flex flex-col gap-1.5 text-sm font-semibold;
+  }
+
+  /* 입력칸 (input, select, textarea 공통)
+     뜻: w-full = 가로 꽉 채움, border = 테두리
+     사용: <input className="admin-input" /> */
+  .admin-input {
+    @apply min-h-11 w-full rounded-md border border-gray-400 bg-white px-3 text-[15px] font-normal;
+  }
+
+  /* 표 안의 작은 선택칸 (판매 상태 고르기)
+     뜻: w-auto = 글자 길이만큼만, min-h-9 = 최소 높이 36px
+     사용: <select className="admin-input admin-input-small"> (admin-input과 같이) */
+  .admin-input-small {
+    @apply min-h-9 w-auto px-2.5 text-sm;
+  }
+
+  /* 켜고 끄는 스위치 (이달의 맛)
+     뜻: appearance-none = 기본 체크박스 모양 지움
+         after = 안의 흰 동그라미, checked = 켜졌을 때 (파란색, 오른쪽으로 이동)
+     사용: <input type="checkbox" className="admin-switch" /> */
+  .admin-switch {
+    @apply relative h-[22px] w-10 cursor-pointer appearance-none align-middle rounded-full bg-gray-400 after:absolute after:top-[3px] after:left-[3px] after:size-4 after:rounded-full after:bg-white checked:bg-secondary checked:after:translate-x-[18px];
+  }
+
+  /* ===== 판매 상태 배지 ===== */
+
+  /* 판매 상태 배지 기본 모양 (알약)
+     뜻: rounded-full = 끝까지 둥글게, inline-block = 글자 크기만큼만
+     사용: 아래 색 이름 하나와 같이 (색은 lib/flavor-status.ts에서 골라 줌) */
+  .admin-badge {
+    @apply inline-block rounded-full border border-gray-400 px-2.5 py-0.5 text-xs whitespace-nowrap;
+  }
+
+  /* 판매중 (on sale)
+     뜻: bg-accent = 민트색 */
+  .admin-badge-onsale {
+    @apply border-accent bg-accent;
+  }
+
+  /* 품절 (sold out)
+     뜻: bg-gray-700 = 진한 회색, text-white = 흰 글자 */
+  .admin-badge-soldout {
+    @apply border-gray-700 bg-gray-700 text-white;
+  }
+
+  /* 숨김 (hidden)
+     뜻: bg-gray-100 = 연한 회색 */
+  .admin-badge-hidden {
+    @apply border-gray-300 bg-gray-100 text-gray-600;
+  }
+}
