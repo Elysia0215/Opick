@@ -32,7 +32,7 @@ export default async function Header() {
 
       {/* 오른쪽 메뉴 */}
       <div className="flex items-center gap-5 ml-auto">
-        <form action="/search">
+        <form action="/flavors">
           <input
             type="search"
             name="q"
