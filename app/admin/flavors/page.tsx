@@ -32,7 +32,7 @@ export default async function AdminFlavorsPage() {
   );
 
   return (
-    <div className="flex flex-col gab-6">
+    <div className="flex flex-col gap-6">
       <h1 className="admin-title">맛 관리</h1>
       <p className="text-sm text-gray-600">전체 {flavors.length}개 </p>
 
@@ -72,6 +72,8 @@ export default async function AdminFlavorsPage() {
                       {status.label}
                     </span>
                   </td>
+                  {/* is_monthly = 이달의 맛이면 true. 조건 ? 참일 때 : 거짓일 때 */}
+                  <td>{flavor.is_monthly ? "이달의 맛" : "-"}</td>
                 </tr>
               );
             })}
