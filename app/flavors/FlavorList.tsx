@@ -10,8 +10,15 @@ const PAGE_SIZE = 9; // 한 페이지에 보여 줄 맛 개수
 //    힌트: 8 을 9 로 바꾸기 (8 이면 마지막 줄에 카드가 2개만 남아서 비어 보임)
 
 // 알레르기 필터 고를 때 쓸 목록 ("" 이면 전체 보기)
-const ALLERGENS = ["우유", "대두", "계란", "밀", "쇠고기", "땅콩", "복숭아"];
+const ALLERGENS = ["대두", "계란", "밀", "쇠고기", "땅콩", "복숭아"];
 
+const CATEGORIES = [
+  {value: "chocolate", label: "초코"},
+  {value: "fruit", label: "과일•베리"},
+  {value: "nut", label: "견과•카라멜"},
+  {value: "dessert", label: "치즈•디저트"},
+  {value: "mint_tea", label: "민트•티"},
+  {value: "milk", label: "우유•요거트"},
 // [카드 꾸미기 1] 배지 기준 숫자 2개를 상수로 만들어 두기
 //    DB badge_rules 표 기준: 저당 = 당류 17g 이하, 고단백 = 단백질 6g 이상
 //    힌트: PAGE_SIZE 처럼 const 이름 = 숫자; 모양 (이름은 대문자로, 예: SUGAR_MAX)

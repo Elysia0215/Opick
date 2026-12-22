@@ -1,5 +1,6 @@
 // 와이어프레임 16. 사이즈·용기 관리  (주소: /admin/sizes)  🥝 유석 담당: 「화면 내용」 전부
-// 왼쪽 관리자 메뉴 · 위 헤더 · 일반 회원 차단은 🍓 채연 담당 (app/admin/layout.tsx 쪽) → 여기서는 안 만듦
+// 왼쪽 관리자 메뉴 · 위 헤더는 🍓 채연 담당 (app/admin/layout.tsx 쪽) → 여기서는 안 만듦
+// 관리자 확인은 팀장님 공통 함수 requireAdmin 을 페이지 첫 줄에 (팀장님 공지 #75)
 //
 // 화면 위에서부터:
 //   사이즈 표 (사이즈 이름 · 맛 개수 · 중량 · 가격 · [수정])
@@ -13,6 +14,7 @@
 //   → 이렇게 하면 "use client" 없이 서버 컴포넌트만으로 됨
 
 import { pool } from "@/lib/db";
+import { requireAdmin } from "@/lib/admin";
 import { updateSize, updateContainer } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,8 @@ export default async function AdminSizesPage({
 }: {
   searchParams: Promise<{ size?: string; container?: string }>;
 }) {
+  // 0. 맨 첫 줄: await requireAdmin();   ← 관리자 아니면 여기서 다른 화면으로 보내짐
+
   // 1. 주소에서 "지금 고치는 줄" 번호 꺼내기
   //    힌트: const { size, container } = await searchParams;
   //    주의: 주소 값은 글자 → Number(size) 로 숫자로. 없으면 undefined (아무 줄도 안 고치는 중)
@@ -74,6 +78,6 @@ export default async function AdminSizesPage({
   //    주의: 진짜 DB 라 팀 전체에 보임! 테스트 전에 채연님께 말하고, 끝나면 꼭 원래대로
 
   void pool; // ← 위를 다 채우면 이 2줄은 지우기 (빈 틀이라 경고가 안 나게 넣어 둔 것)
-  void [updateSize, updateContainer, searchParams];
+  void [updateSize, updateContainer, searchParams, requireAdmin];
   return null; // ← 4번을 다 쓰면 이 줄도 지우기
 }
