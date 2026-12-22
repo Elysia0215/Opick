@@ -159,7 +159,7 @@ export async function saveSugarGoal(formData: FormData) {
   // 올바른 양의 정수인지 확인
   // 입력값이 양의 정수이고 최대 입력 범위 이내인지 확인
   if (!Number.isSafeInteger(sugarGoal) || sugarGoal <= 0 || sugarGoal > 999) {
-    redirect("/mypage?sugarGoalError=invalid");
+    throw new Error("올바른 당류 목표를 입력해주세요.");
   }
 
   // 로그인한 회원의 당류 목표만 수정

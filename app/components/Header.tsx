@@ -32,13 +32,30 @@ export default async function Header() {
 
       {/* 오른쪽 메뉴 */}
       <div className="flex items-center gap-5 ml-auto">
-        <form action="/flavors">
+        {/* 검색창 */}
+        <form
+          action="/flavors"
+          method="get"
+          className="flex items-center gap-1 rounded-full
+    border border-pink-200 bg-white p-1"
+        >
           <input
             type="search"
             name="q"
-            placeholder="맛 검색"
-            className="border rounded-full px-4 py-2"
+            placeholder="맛 이름 · #해시태그"
+            aria-label="맛 검색 또는 해시태그 검색"
+            className="w-44 bg-transparent px-3 py-2
+      text-sm outline-none"
           />
+
+          <button
+            type="submit"
+            className="shrink-0 rounded-full bg-primary
+      px-5 py-2 text-sm font-semibold
+      text-white whitespace-nowrap"
+          >
+            검색
+          </button>
         </form>
 
         <Link href="/cart">장바구니</Link>

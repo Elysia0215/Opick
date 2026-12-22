@@ -3,6 +3,7 @@ import { pool } from "@/lib/db";
 // Next.js 이미지 최적화 컴포넌트
 import Image from "next/image";
 import Link from "next/link";
+import { getCurrentUser } from "@/lib/auth";
 
 export default async function Home({
   searchParams,
@@ -14,7 +15,12 @@ export default async function Home({
 }) {
   // URL에서 사용자가 선택한 색상 가져오기
   const { color, tag } = await searchParams;
+  // 현재 로그인한 회원 정보 가져오기
+  const user = await getCurrentUser();
 
+  // 비로그인 상태라면 null
+  const memberId = user?.member_id ?? null;
+  const isRandom = color === "random";
   // 색상 번호를 숫자로 변환하고 유효한 값인지 검사
   const colorId = Number(color);
   const selectedColor =
@@ -36,10 +42,12 @@ export default async function Home({
           AND fc.color_id = $1
       )
     )
-  ORDER BY f.release_order DESC NULLS LAST
+  ORDER BY
+    CASE WHEN $2::boolean THEN random() END,
+    f.release_order DESC NULLS LAST
   LIMIT 3
 `,
-    [selectedColor],
+    [selectedColor, isRandom],
   );
 
   // 조회 결과를 배열로 저장
@@ -64,30 +72,72 @@ export default async function Home({
 
   // 조회한 태그 목록을 배열로 저장하기
   const tags = tagResult.rows;
-  // 선택한 취향 태그 확인, 선택하지 않았다면 첫 번째 태그 사용
-  const selectedTag =
-    tags.find((item) => item.tag_id === Number(tag))?.tag_id ??
-    tags[0]?.tag_id ??
-    null;
+  // URL에서 선택한 태그 번호들을 배열로 변환
+  const requestedTagIds =
+    typeof tag === "string"
+      ? tag.split(",").map(Number)
+      : tags.slice(0, 1).map((item) => item.tag_id);
+
+  // DB에 존재하는 태그만 선택
+  const selectedTags = tags
+    .filter((item) => requestedTagIds.includes(item.tag_id))
+    .map((item) => item.tag_id);
 
   // 선택한 취향과 연결된 아이스크림 3개 조회
+  // 선택한 취향에 맞는 아이스크림 3개 추천
   const recommendResult = await pool.query(
     `
-  SELECT f.flavor_id, f.flavor_name, f.image_url, f.calories
+  SELECT f.flavor_id,
+         f.flavor_name,
+         f.image_url,
+         f.calories,
+         matched.match_count
   FROM flavors f
-  WHERE f.flavor_status <> 'hidden'
-    AND EXISTS (
-      SELECT 1
-      FROM  flavor_tags ft
-      WHERE ft.flavor_id = f.flavor_id
-        AND ft.tag_id = $1
-    )
-  ORDER BY f.release_order DESC NULLS LAST
-  LIMIT 3
-`,
-    [selectedTag],
-  );
 
+  -- 선택한 취향 태그와 몇 개 일치하는지 계산
+  CROSS JOIN LATERAL (
+    SELECT COUNT(DISTINCT ft.tag_id) AS match_count
+    FROM flavor_tags ft
+    WHERE ft.flavor_id = f.flavor_id
+      AND ft.tag_id = ANY($1::int[])
+  ) matched
+
+  -- 판매 중인 아이스크림만 추천
+  WHERE f.flavor_status = 'on_sale'
+
+    -- 태그가 선택되어 있다면 일치하는 맛만 표시
+    AND (
+      cardinality($1::int[]) = 0
+      OR matched.match_count > 0
+    )
+
+  ORDER BY
+
+    -- 1순위: 취향이 많이 일치하는 맛
+    matched.match_count DESC,
+
+    -- 2순위: 먹어보지 않은 맛
+    EXISTS (
+      SELECT 1
+      FROM order_item_flavors oif
+      JOIN order_items oi
+        ON oi.order_item_id = oif.order_item_id
+      JOIN orders o
+        ON o.order_id = oi.order_id
+      WHERE o.member_id = $2
+        AND oif.flavor_id = f.flavor_id
+        AND o.order_status = 'done'
+    ) ASC,
+
+    -- 3순위: 최근 출시한 맛
+    f.release_order DESC NULLS LAST
+
+  LIMIT 3
+  `,
+
+    // 선택한 태그 배열과 로그인한 회원번호
+    [selectedTags, memberId],
+  );
   // 추천 아이스크림 목록 배열로 저장
   const recommendedFlavors = recommendResult.rows;
   // DB에 저장된 색상 목록 조회하기
@@ -131,46 +181,76 @@ export default async function Home({
           />
         )}
       </section>
-      {/*이달의 맛 목록 영역*/}
+      {/* 이달의 맛 목록 영역 */}
       <section className="mt-10">
-        <h2 className="text-2xl font-bold">이달의 맛</h2>
+        {/* 제목과 전체 메뉴 이동 버튼 */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-bold">이달의 맛</h2>
 
-        {/*아이스크림 카드 최대 4열로 배치*/}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
-          {/*DB에서 조회한 아이스크림 목록 반복*/}
+          {/* 전체 메뉴 최신순 페이지 이동 */}
+          <Link
+            href="/flavors"
+            className="text-sm font-medium text-primary
+        hover:underline"
+          >
+            전체 메뉴 최신순으로 보기 →
+          </Link>
+        </div>
+
+        {/* 이달의 맛 카드 최대 4개 배치 */}
+        <div
+          className="grid grid-cols-1 sm:grid-cols-2
+    lg:grid-cols-4 gap-4 mt-5"
+        >
+          {/* DB에서 가져온 이달의 맛 반복 */}
           {monthlyFlavors.map((flavor) => (
             <Link
               key={flavor.flavor_id}
               href={`/flavors/${flavor.flavor_id}`}
-              className="flex items-center gap-3 border rounded-xl p-3 hover:shadow-md transition"
+              className="flex items-center gap-3
+          rounded-2xl border border-pink-100
+          bg-white p-3 hover:shadow-md
+          transition-all"
             >
-              {/*이미지 주소가 있을 때만 아이스크림 사진 표시*/}
+              {/* 아이스크림 이미지 */}
               {flavor.image_url && (
-                <Image
-                  src={flavor.image_url}
-                  alt={flavor.flavor_name}
-                  width={80}
-                  height={80}
-                  className="w-20 h-20 object-contain"
-                />
+                <div
+                  className="w-20 h-20 shrink-0
+            rounded-xl bg-surface p-1"
+                >
+                  <Image
+                    src={flavor.image_url}
+                    alt={flavor.flavor_name}
+                    width={80}
+                    height={80}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
               )}
 
-              <div>
-                {/*이달의 맛 배지*/}
-                <span className="text-xs text-primary font-bold">
+              {/* 아이스크림 정보 */}
+              <div className="min-w-0 flex-1">
+                {/* 이달의 맛 배지 */}
+                <span
+                  className="inline-block rounded-full
+            bg-pink-100 px-2 py-1
+            text-[10px] font-bold text-primary"
+                >
                   이달의 맛
                 </span>
 
-                {/*아이스크림 이름*/}
-                <h3 className="font-bold">{flavor.flavor_name}</h3>
-                {/*칼로리 정보*/}
-                <p className="text-sm text-gray-500">{flavor.calories} kcal</p>
+                {/* 아이스크림 이름 */}
+                <h3 className="mt-1 text-sm font-bold">{flavor.flavor_name}</h3>
 
-                {/* 출시일 정보 */}
-                <p className="text-xs text-gray-400">
-                  {flavor.released_on
-                    ? new Date(flavor.released_on).toLocaleDateString("ko-KR")
-                    : ""}
+                {/* 칼로리와 실제 출시일 표시 */}
+                <p className="mt-1 text-xs text-gray-500">
+                  {flavor.calories} kcal
+                  {flavor.released_on && (
+                    <>
+                      {" · 출시 "}
+                      {new Date(flavor.released_on).toLocaleDateString("ko-KR")}
+                    </>
+                  )}
                 </p>
               </div>
             </Link>
@@ -194,9 +274,7 @@ export default async function Home({
           className="flex flex-wrap justify-center gap-6 mt-8"
         >
           {/* 이전에 선택한 취향 태그 유지 */}
-          {selectedTag !== null && (
-            <input type="hidden" name="tag" value={selectedTag} />
-          )}
+          <input type="hidden" name="tag" value={selectedTags.join(",")} />
           {dbColors.map((color) => (
             <button
               key={color.color_id}
@@ -209,9 +287,11 @@ export default async function Home({
               {/* 몽글몽글한 아이스크림 스쿱 */}
               <span
                 className={`block p-2 rounded-2xl transition-all
-    group-hover:-translate-y-2 ${
-      selectedColor === color.color_id ? "bg-pink-100 ring-2 ring-primary" : ""
-    }`}
+                   group-hover:-translate-y-2 ${
+                     selectedColor === color.color_id
+                       ? "bg-pink-100 ring-2 ring-primary"
+                       : ""
+                   }`}
               >
                 <svg viewBox="0 0 80 72" className="w-16 h-16">
                   {/* 바닥 그림자 */}
@@ -227,11 +307,11 @@ export default async function Home({
                   {/* 녹아내리는 아이스크림 몸통 */}
                   <path
                     d="M10 43 C5 21 21 4 40 4
-         C59 4 75 21 70 43
-         C83 51 71 63 61 59
-         C54 69 43 64 40 59
-         C31 68 22 64 19 59
-         C6 64 -2 51 10 43Z"
+                       C59 4 75 21 70 43
+                       C83 51 71 63 61 59
+                       C54 69 43 64 40 59
+                       C31 68 22 64 19 59
+                       C6 64 -2 51 10 43Z"
                     fill={color.color_hex}
                     stroke="#000000"
                     strokeOpacity="0.1"
@@ -275,14 +355,125 @@ export default async function Home({
               </span>
             </button>
           ))}
+          {/* 레인보우 랜덤 추천 버튼 */}
+          <button
+            type="submit"
+            name="color"
+            value="random"
+            className="flex flex-col items-center gap-3 group"
+          >
+            {/* 무지개 아이스크림 모양 */}
+            <span
+              className="block p-2 rounded-2xl transition-all
+                  group-hover:-translate-y-2"
+            >
+              <svg viewBox="0 0 80 72" className="w-16 h-16">
+                {/* 파스텔 무지개 색상 설정 */}
+                <defs>
+                  <linearGradient
+                    id="rainbow"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stopColor="#F7B6C8" />
+                    <stop offset="25%" stopColor="#FBC08A" />
+                    <stop offset="45%" stopColor="#FBE38E" />
+                    <stop offset="65%" stopColor="#A8D5A2" />
+                    <stop offset="82%" stopColor="#9CC9F0" />
+                    <stop offset="100%" stopColor="#C3A6D8" />
+                  </linearGradient>
+                </defs>
+
+                {/* 아이스크림 몸통 */}
+                <path
+                  d="M10 43 C5 21 21 4 40 4
+                    C59 4 75 21 70 43
+                    C83 51 71 63 61 59
+                    C54 69 43 64 40 59
+                    C31 68 22 64 19 59
+                    C6 64 -2 51 10 43Z"
+                  fill="url(#rainbow)"
+                />
+
+                {/* 반짝이는 하이라이트 */}
+                <path
+                  d="M16 24 Q20 15 29 12"
+                  fill="none"
+                  stroke="white"
+                  strokeOpacity="0.65"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                />
+
+                {/* 랜덤을 의미하는 물음표 */}
+                <text
+                  x="40"
+                  y="47"
+                  textAnchor="middle"
+                  fontSize="30"
+                  fontWeight="bold"
+                  fill="white"
+                >
+                  ?
+                </text>
+              </svg>
+            </span>
+
+            {/* 버튼 이름 */}
+            <span
+              className="text-sm font-bold whitespace-nowrap
+               bg-gradient-to-r from-pink-500 via-purple-400
+               to-sky-400 bg-clip-text text-transparent"
+            >
+              Lucky Scoop
+            </span>
+          </button>
         </form>
       </section>
 
       {/* 3. 색상별 추천 맛 */}
       <section className="mt-6">
         <h2 className="text-lg font-semibold">
-          {selectedColor ? "그 색의 맛" : "새로 나온 맛"}
+          {isRandom
+            ? "오늘의 럭키 스쿱"
+            : selectedColor
+              ? "그 색의 맛"
+              : "새로 나온 맛"}
         </h2>
+
+        {isRandom && (
+          <div className="flex items-center justify-between mt-3">
+            <p className="text-sm text-pink-500">
+              두근두근! 오늘은 어떤 맛이 나왔을까요?
+            </p>
+
+            {/* 랜덤 아이스크림 다시 뽑기 */}
+            <form action="/" method="get">
+              <input type="hidden" name="color" value="random" />
+
+              <input type="hidden" name="tag" value={selectedTags.join(",")} />
+
+              <button
+                type="submit"
+                name="draw"
+                value={Date.now()}
+                className="inline-flex items-center justify-center gap-2
+                  rounded-full bg-gradient-to-r
+                  from-pink-100 via-purple-100 to-sky-100
+                   px-6 py-2.5 text-sm font-semibold
+                   tracking-wide text-pink-500 shadow-sm
+                   hover:shadow-md hover:-translate-y-0.5
+                   transition-all duration-300
+                  active:scale-95 whitespace-nowrap"
+              >
+                <span className="text-lg leading-none">↻</span>
+                Try Again
+              </button>
+            </form>
+          </div>
+        )}
         {/* 선택한 색상에 해당하는 맛이 없을 때 안내 */}
         {flavors.length === 0 && (
           <p className="mt-4 text-gray-500">
@@ -327,25 +518,45 @@ export default async function Home({
         {/* 취향 태그 선택 버튼 */}
         <form action="/" method="get" className="flex flex-wrap gap-3 mt-5">
           {/* 기존 색상 선택 유지 */}
-          {selectedColor !== null && (
-            <input type="hidden" name="color" value={selectedColor} />
+          {/* 럭키 스쿱 및 색상 선택 상태 유지 */}
+          {(isRandom || selectedColor !== null) && (
+            <input
+              type="hidden"
+              name="color"
+              value={isRandom ? "random" : (selectedColor ?? "")}
+            />
           )}
 
-          {tags.map((tag) => (
-            <button
-              key={tag.tag_id}
-              type="submit"
-              name="tag"
-              value={tag.tag_id}
-              className={`rounded-full px-5 py-2 font-semibold border ${
-                selectedTag === tag.tag_id
-                  ? "bg-primary text-white border-primary"
-                  : "bg-surface text-primary border-primary"
-              }`}
-            >
-              #{tag.tag_name}
-            </button>
-          ))}
+          {tags.map((tag) => {
+            // 현재 선택된 태그인지 확인
+            const isSelected = selectedTags.includes(tag.tag_id);
+
+            // 이미 선택된 태그를 누르면 제거
+            // 선택하지 않은 태그를 누르면 추가
+            const nextTags = isSelected
+              ? selectedTags.filter((id) => id !== tag.tag_id)
+              : [...selectedTags, tag.tag_id];
+
+            return (
+              <button
+                key={tag.tag_id}
+                type="submit"
+                name="tag"
+                // 선택된 태그 번호를 쉼표로 연결해 전달
+                value={nextTags.join(",")}
+                aria-pressed={isSelected}
+                // 선택된 버튼만 분홍색 배경 표시
+                className={`rounded-full px-5 py-2
+        font-semibold border transition-all ${
+          isSelected
+            ? "bg-primary text-white border-primary"
+            : "bg-surface text-primary border-primary"
+        }`}
+              >
+                #{tag.tag_name}
+              </button>
+            );
+          })}
         </form>
 
         {/* 추천 결과가 없는 경우 */}
