@@ -32,7 +32,7 @@ export default async function Header() {
 
       {/* 오른쪽 메뉴 */}
       <div className="flex items-center gap-5 ml-auto">
-        <form action="/search">
+        <form action="/flavors">
           <input
             type="search"
             name="q"
@@ -46,6 +46,13 @@ export default async function Header() {
         {user ? (
           // 로그인한 경우 회원이름 표시
           <>
+            {/* 관리자(role이 admin)일 때만 [관리자] 버튼 표시 */}
+            {user.role === "admin" && (
+              <Link href="/admin" className="font-semibold hover:text-primary">
+                관리자
+              </Link>
+            )}
+
             {/*회원 이름 클릭 시 마이페이지로 이동*/}
             <Link href="/mypage" className="font-semibold hover:text-primary">
               {user.member_name}님

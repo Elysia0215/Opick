@@ -13,8 +13,10 @@ type FlavorCatalogRow = Flavor & {
 type FlavorCatalogView = "menu" | "order";
 
 export async function getFlavorCatalog(view: FlavorCatalogView) {
-  // 전체 메뉴에는 숨김이 아닌 맛을 보여 주고 주문하기에는 판매 중인 115g 기준 맛만 보여 준다
+  // 전체 메뉴에는 숨김이 아닌 맛을 보여 주고 주문하기에는 판매 중이거나 품절된 115g 기준 맛을 보여 준다
   const orderOnly = view === "order";
+  // 전체 메뉴는 기존 최신순을 쓰고 주문하기는 1부터 보여 준다
+  const releaseSort = orderOnly ? "ASC NULLS LAST" : "DESC";
 
   // 맛 하나마다 원물과 알레르기 목록을 배열로 묶어서 가져온다
   const { rows } = await pool.query<FlavorCatalogRow>(
@@ -54,9 +56,9 @@ export async function getFlavorCatalog(view: FlavorCatalogView) {
       WHERE f.flavor_status <> 'hidden'
         AND (
           NOT $1::boolean
-          OR (f.flavor_status = 'on_sale' AND f.serving_size_g = 115)
+          OR (f.flavor_status IN ('on_sale', 'sold_out') AND f.serving_size_g = 115)
         )
-      ORDER BY f.release_order DESC, f.flavor_id
+      ORDER BY f.release_order ${releaseSort}, f.flavor_id
     `,
     [orderOnly],
   );
