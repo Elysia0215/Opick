@@ -1,6 +1,14 @@
 "use client";
 // 맨 위 "use client" 는 지우지 말기! useState 를 쓰려면 꼭 있어야 함
 
+import {
+  ALLERGENS,
+  FLAVOR_CATEGORIES,
+  PROTEIN_MIN,
+  SUGAR_MAX,
+  filterFlavors,
+  type FlavorCategoryId,
+} from "@/features/flavors/flavor-filters";
 import type { Flavor, SortKey } from "@/types/flavor";
 import { useState } from "react";
 
@@ -8,108 +16,10 @@ const PAGE_SIZE = 8; // 한 페이지에 보여 줄 맛 개수
 // [페이지 1] 와이어프레임 3번: 한 줄 3개 × 3줄 = 한 페이지 9개
 //    힌트: 8 을 9 로 바꾸기 (8 이면 마지막 줄에 카드가 2개만 남아서 비어 보임)
 
-// 알레르기 필터 고를 때 쓸 목록 ("" 이면 전체 보기)
-const ALLERGENS = ["우유", "대두", "계란", "밀", "쇠고기", "땅콩", "복숭아"];
-
-// [카드 꾸미기 1] 배지 기준 숫자 2개를 상수로 만들어 두기
-//    DB badge_rules 표 기준: 저당 = 당류 17g 이하, 고단백 = 단백질 6g 이상
-//    힌트: PAGE_SIZE 처럼 const 이름 = 숫자; 모양 (이름은 대문자로, 예: SUGAR_MAX)
-//    이렇게 숫자에 이름을 붙여 두면 카드 안에서 17 이 뭔지 헷갈리지 않음
-
-const SUGAR_MAX = 17;
-const PROTEIN_MIN = 6;
-
-// [카테고리 1] 와이어프레임 3번 탭: 전체 · 초코 · 과일·베리 · 견과·카라멜 · 치즈·디저트 · 민트·티 · 우유·요거트
-//    DB category 칸에는 영어로 들어 있어서, 화면 글자랑 짝지어 둔 목록이 필요함
-//    짝: "chocolate"=초코 · "fruit"=과일·베리 · "nut"=견과·카라멜 · "dessert"=치즈·디저트 · "mint_tea"=민트·티 · "milk"=우유·요거트
-//    힌트: 배열 안에 { value: "chocolate", label: "초코" } 같은 칸을 6개 넣기
-//    이름 예: CATEGORIES
-//    ("전체" 는 목록에 안 넣고, 탭 그릴 때 맨 앞에 따로 버튼 하나 만들면 편함)
-
 type FlavorListProps = {
   flavors: Flavor[];
 };
 
-// ─────────────────────────────────────────────
-// 검색: 맛 이름이나 원물(composition)에 검색어가 들어 있는 것만 남기기
-// ─────────────────────────────────────────────
-const searchFlavors = (flavors: Flavor[], keyword: string): Flavor[] => {
-  const searchTrimmed = keyword.trim();
-
-  if (searchTrimmed === "") {
-    return flavors;
-  }
-  return flavors.filter(
-    (cream) =>
-      cream.flavor_name.includes(searchTrimmed) || // 이름에 검색어가 있거나
-      cream.ingredients.some((base) => base.includes(searchTrimmed)), // 원물 중 하나라도 검색어에 있으면 남기기
-  );
-
-  //    원물 중 하나라도 들어 있으면 → 남기기
-  //    둘 중 하나만 맞아도 되니까 || 로 묶기
-  // 4. searchFlavors 완료!
-};
-
-// ─────────────────────────────────────────────
-// 필터: 고른 알레르기 성분이 "없는" 맛만 남기기
-// ─────────────────────────────────────────────
-const filterByAllergen = (
-  flavors: Flavor[],
-  excludeAllergen: string,
-): Flavor[] => {
-  // 1. 아무것도 안 골랐으면("") → flavors 그대로 return
-  if (excludeAllergen === "") {
-    return flavors;
-  }
-
-  // 2. 골랐으면 → 그 성분이 allergens 에 없는 맛만 남기기
-  return flavors.filter(
-    (flavor) => !flavor.allergens.includes(excludeAllergen),
-  );
-  // 3. filterByAllergen 완료!
-};
-
-const filterLowSugar = (flavors: Flavor[], onlyLowSugar: boolean): Flavor[] => {
-  if (onlyLowSugar === false) {
-    return flavors;
-  }
-  return flavors.filter((flavor) => flavor.sugar_g <= SUGAR_MAX);
-};
-
-// ─────────────────────────────────────────────
-// [저당 1] 필터: "저당만 보기"를 켰으면 당류가 기준 이하인 맛만 남기기
-// ─────────────────────────────────────────────
-//    힌트: 바로 위 filterByAllergen 과 똑같은 모양으로 만들기
-//    이름은 filterLowSugar, 매개변수는 (flavors: Flavor[], onlyLowSugar: boolean), 반환은 Flavor[]
-//
-// 1. 안 켰으면(false) → flavors 그대로 return
-//    힌트: if (!onlyLowSugar) 모양. ! 는 "아니면" 이라는 뜻
-//
-// 2. 켰으면 → sugar_g 가 SUGAR_MAX 이하인 맛만 남기기
-//    힌트: filter() + <= . 카드 배지에서 쓴 조건을 그대로 쓰면 됨
-//
-// 3. filterLowSugar 완료!
-
-// ─────────────────────────────────────────────
-// [카테고리 2] 필터: 고른 카테고리 맛만 남기기
-// ─────────────────────────────────────────────
-//    이름은 filterByCategory, 매개변수는 (flavors: Flavor[], category: string), 반환은 Flavor[]
-// 1. "전체"("")면 → flavors 그대로 return
-// 2. 아니면 → fla.category 가 고른 값과 같은 맛만 남기기 (힌트: filter + ===)
-// 3. filterByCategory 완료!
-
-// ─────────────────────────────────────────────
-// [알레르기 체크 1] 지금 filterByAllergen 을 "여러 개 빼기"로 바꾸기
-// ─────────────────────────────────────────────
-//    와이어프레임 3번은 <select> 하나가 아니라 체크박스 여러 개 (대두·밀·계란·땅콩·복숭아·쇠고기)
-//    바꿀 것: 두 번째 매개변수 excludeAllergen: string → excludeAllergens: string[] (배열)
-// 1. 하나도 안 골랐으면(배열 길이가 0) → flavors 그대로 return
-// 2. 골랐으면 → 고른 것 중 "하나라도" 들어 있는 맛은 빼기
-//    힌트: flavor.allergens.some((a) => excludeAllergens.includes(a)) 가 true 면 빼야 하는 맛
-//    → filter 안에서 앞에 ! 붙이기
-// 3. 고친 filterByAllergen 완료!
-
-// ─────────────────────────────────────────────
 // 정렬: 고른 기준대로 순서 바꾸기
 // ─────────────────────────────────────────────
 const sortFlavors = (flavors: Flavor[], sortKey: SortKey): Flavor[] => {
@@ -140,37 +50,33 @@ const sortFlavors = (flavors: Flavor[], sortKey: SortKey): Flavor[] => {
 };
 
 export default function FlavorList({ flavors }: FlavorListProps) {
-  // 1. 사용자가 바꾸는 값 4개를 state 로 만들어야지
-  //    검색어(문자열), 제외할 알레르기(문자열), 정렬 기준(SortKey), 현재 페이지(숫자, 1부터)
-  //    useState<SortKey>("latest") 모양. import { useState } from "react" 잊지 말기
-  const [keyword, setKeyword] = useState<string>("");
-  const [allergen, setAllergen] = useState<string>("");
+  const [keyword, setKeyword] = useState("");
+  const [allergen, setAllergen] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("latest");
-  const [page, setPage] = useState<number>(1);
-  const [onlyLowSugar, setOnlyLowSugar] = useState<boolean>(false);
-  // [저당 2] "저당만 보기"를 켰는지 기억할 state 하나 더 만들기
-  //    힌트: 켰다/껐다 두 가지뿐이라 boolean. 처음엔 꺼져 있으니까 false
-  //    이름 예: onlyLowSugar, setOnlyLowSugar
+  const [page, setPage] = useState(1);
+  const [categoryId, setCategoryId] = useState<FlavorCategoryId>("all");
+  const [onlyLowSugar, setOnlyLowSugar] = useState(false);
+  const [onlyHighProtein, setOnlyHighProtein] = useState(false);
 
-  // [카테고리 3] 지금 고른 카테고리를 기억할 state
-  //    힌트: 문자열, 처음엔 "" (전체)   이름 예: category, setCategory
-
-  // [알레르기 체크 2] 위 allergen state 를 배열로 바꾸기
-  //    useState<string>("") → useState<string[]>([])   이름도 allergens, setAllergens 로
-  //    주의: 이름 바꾸면 아래에서 allergen 쓰던 곳도 같이 바꿔야 빨간 줄이 사라짐
-
-  // 2. 검색 → 필터 → 정렬 순서로 차례차례 걸러 낸 배열 만들기
-  //    힌트: 위에서 만든 함수 3개를 앞 결과를 다음 함수에 넣는 식으로 이어 쓰기
-  const searched = searchFlavors(flavors, keyword);
-  const filtered = filterByAllergen(searched, allergen);
-  // [저당 3] 알레르기 필터 다음에 저당 필터 한 번 더 거르기
-  //    힌트: const lowSugared = filterLowSugar(앞 결과, state 값);
-  //    주의: 바로 아래 sortFlavors 에 넣는 것도 filtered → 새 이름으로 바꿔야 함!
-  //          안 바꾸면 저당 필터가 화면에 반영이 안 됨
-
-  // [카테고리 4] 카테고리 필터도 한 줄 끼워 넣기 (검색 바로 다음이 제일 자연스러움)
-  //    순서 예: 검색 → 카테고리 → 알레르기 → 저당 → 정렬
-  //    주의: 각 줄이 "바로 앞 줄 결과"를 받도록 이름을 이어 주기
+  // DB 필드에서 공통 필터가 읽을 값만 꺼내서 넘긴다
+  const filtered = filterFlavors(
+    flavors,
+    {
+      keyword,
+      categoryId,
+      excludedAllergen: allergen,
+      lowSugarOnly: onlyLowSugar,
+      highProteinOnly: onlyHighProtein,
+    },
+    (flavor) => ({
+      name: flavor.flavor_name,
+      category: flavor.category,
+      ingredients: flavor.ingredients,
+      allergens: flavor.allergens,
+      sugar: flavor.sugar_g,
+      protein: flavor.protein_g,
+    }),
+  );
   const sorted = sortFlavors(filtered, sortKey);
   // 3. 페이지 계산하기
   //    전체 페이지 수 → Math.ceil(걸러 낸 개수 / PAGE_SIZE)
@@ -186,13 +92,26 @@ export default function FlavorList({ flavors }: FlavorListProps) {
   //    주의: 이걸 안 하면 3페이지 보다가 검색했을 때 빈 화면이 나옴
   return (
     <div>
-      {/* [카테고리 5] 맨 위에 카테고리 탭 버튼 줄 그리기
-          맨 앞 [전체] 버튼 하나 + CATEGORIES.map() 으로 버튼 6개
-          누르면 → setCategory(그 value) + setPage(1)   ([전체]는 setCategory(""))
-          지금 고른 탭은 → 색을 다르게 (className 안에서 삼항연산자: category === value ? "진한색" : "연한색")
-          주의: map 으로 만든 버튼에 key={value} 꼭 넣기
-          (와이어프레임의 "추천 메뉴" 탭은 recommended_menus 표가 필요해서 나중에) */}
+      {/* 필터를 바꾸면 새 목록의 첫 페이지로 돌아간다 */}
+      <div role="group" aria-label="맛 분류" className="mb-3 flex flex-wrap gap-2">
+        {FLAVOR_CATEGORIES.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={categoryId === id}
+            onClick={() => {
+              setCategoryId(id);
+              setPage(1);
+            }}
+            className={`rounded-full border px-3 py-1.5 text-sm ${categoryId === id ? "bg-zinc-700 text-white" : ""}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <input
+        aria-label="맛 검색"
         value={keyword}
         onChange={(e) => {
           setKeyword(e.target.value);
@@ -212,13 +131,14 @@ export default function FlavorList({ flavors }: FlavorListProps) {
           (와이어프레임엔 "우유"가 없음: 모든 맛에 우유가 들어 있어서 빼면 0개가 됨 → ALLERGENS 에서 우유 빼도 됨)
           [알레르기 체크 4] 알레르기 체크박스 완료! */}
       <select
+        aria-label="제외할 알레르기"
         value={allergen}
         onChange={(e) => {
           setAllergen(e.target.value);
           setPage(1);
         }}
       >
-        <option value="">전체</option>
+        <option value="">제외 안 함</option>
 
         {ALLERGENS.map((base) => (
           <option key={base} value={base}>
@@ -249,12 +169,30 @@ export default function FlavorList({ flavors }: FlavorListProps) {
             [정렬 4] 당류순 정렬 완료! */}
       </select>
 
-      {/* [저당 4] [저당만 보기] 체크박스 만들기
-          모양: <label> 로 체크박스와 글자를 같이 감싸기 (글자를 눌러도 체크됨)
-          힌트: <input type="checkbox" checked={state 값} onChange={(e) => ...} />
-          주의: 체크박스는 e.target.value 가 아니라 e.target.checked (true/false 가 들어 있음)
-          주의: 위 select 들처럼 setPage(1) 도 같이 부르기
-          [저당 5] 저당만 보기 완료! 저장하고 화면에서 켜고 꺼 보기 */}
+      <div className="my-3 flex flex-wrap gap-3">
+        <label className="inline-flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={onlyLowSugar}
+            onChange={(event) => {
+              setOnlyLowSugar(event.target.checked);
+              setPage(1);
+            }}
+          />
+          저당만 보기
+        </label>
+        <label className="inline-flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={onlyHighProtein}
+            onChange={(event) => {
+              setOnlyHighProtein(event.target.checked);
+              setPage(1);
+            }}
+          />
+          고단백만 보기
+        </label>
+      </div>
 
       {/* [검색 1] 결과 개수 줄 보여 주기 (와이어프레임 3번 "'초코' 검색 결과 12개")
           검색어가 있을 때만 → {keyword.trim() !== "" && <p>...</p>} 모양

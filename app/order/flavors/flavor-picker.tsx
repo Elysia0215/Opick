@@ -1,0 +1,411 @@
+// 맛 선택과 검색 결과를 바로 보여 줘야 해서 클라이언트 컴포넌트로 만든다
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  calculateOrderTotals,
+  makeOrderQuery,
+  nutritionRows,
+  SUGAR_GAUGE_LIMIT_G,
+  type ContainerOption,
+  type FlavorDetails,
+  type SizeOption,
+} from "@/features/order/order-options";
+import {
+  ALLERGENS,
+  PROTEIN_MIN,
+  SUGAR_MAX,
+  filterFlavors,
+} from "@/features/flavors/flavor-filters";
+import FlavorDetailsDialog from "./flavor-details-dialog";
+
+// size랑 container는 ① 단계에서 고른 값  flavorOptions는 DB에서 읽은 판매 중인 맛 전체
+// initialFlavorIds는 토핑 화면에서 이전을 눌러 돌아왔을 때 이미 골라 둔 맛 ID들
+type FlavorPickerProps = {
+  size: SizeOption;
+  container: ContainerOption | null;
+  flavorOptions: FlavorDetails[];
+  initialFlavorIds: number[];
+};
+
+// 같은 폴더의 page.tsx에서 맛 목록이랑 이전에 고른 맛을 받아 온다
+// 맛 카드를 누르면 한 칸을 채우고 ⓘ를 누르면 flavor-details-dialog.tsx가 열린다
+export default function FlavorPicker({
+  size,
+  container,
+  flavorOptions,
+  initialFlavorIds,
+}: FlavorPickerProps) {
+  // 다음 버튼을 누르면 토핑 화면으로 보내 주려고 router를 꺼내 둔다
+  const router = useRouter();
+  // 고른 맛 ID를 고른 순서대로 담아 두는 배열  첫 칸이 0번
+  const [flavorIds, setFlavorIds] = useState(initialFlavorIds);
+
+  // 팝업을 여닫아도 고른 맛은 남겨 두려고 두 값을 따로 기억한다
+  const [detailFlavor, setDetailFlavor] = useState<FlavorDetails | null>(null);
+  // 고른 맛 개수가 사이즈의 맛 칸 수와 같으면 꽉 찬 것
+  const isFull = flavorIds.length === size.flavorCount;
+
+  const [keyword, setKeyword] = useState("");
+  const [allergen, setAllergen] = useState("");
+
+  // 고른 맛은 그대로 두고 화면에 보이는 카드만 공통 필터로 거른다
+  const visibleFlavors = filterFlavors(
+    flavorOptions,
+    {
+      keyword,
+      categoryId: "all",
+      excludedAllergen: allergen,
+      lowSugarOnly: false,
+      highProteinOnly: false,
+    },
+    (flavor) => ({
+      name: flavor.name,
+      category: flavor.category,
+      ingredients: flavor.ingredients,
+      allergens: flavor.allergens,
+      sugar: flavor.nutrition.sugar,
+      protein: flavor.nutrition.protein,
+    }),
+  );
+
+  // 맛 카드를 눌렀을 때 실행된다
+  // 이전 배열을 직접 고치지 않고 새 배열을 만들어서 바꿔야 화면이 다시 그려진다
+  function handleSelectFlavor(flavorId: number) {
+    setFlavorIds((previousIds) => {
+      // 칸이 이미 꽉 찼으면 아무것도 바꾸지 않는다
+      if (previousIds.length >= size.flavorCount) {
+        return previousIds;
+      }
+
+      // 바닐라를 두 번 눌렀으면 같은 ID를 두 칸에 넣는다
+      return [...previousIds, flavorId];
+    });
+  }
+
+  // 내 주문 칸에서 맛 이름을 눌렀을 때 실행된다
+  // 누른 칸 하나만 빼고 뒤에 있던 맛은 한 칸씩 앞으로 당겨진다
+  // 같은 맛을 두 칸에 골랐어도 ID가 아니라 칸 순서로 지워서 누른 칸 하나만 빠진다
+  function handleRemoveFlavor(slotIndex: number) {
+    setFlavorIds((previousIds) =>
+      previousIds.filter((_, index) => index !== slotIndex),
+    );
+  }
+
+  function handleNext() {
+    if (!isFull) {
+      return;
+    }
+
+    // 맛 칸을 다 채우면 고른 ID를 주소에 넣어서 /order/toppings로 넘긴다
+    const query = makeOrderQuery(size.id, container?.id ?? null, flavorIds);
+    router.push(`/order/toppings?${query}`);
+  }
+
+  // 고른 맛 ID를 실제 맛 정보로 바꿔서 지금까지의 영양 합계를 계산한다
+  // flatMap으로 찾은 맛만 남기고 못 찾은 ID는 빈 배열이 돼서 빠진다
+  // 토핑은 다음 단계에서 고르니까 여기서는 빈 배열을 넘긴다
+  // 영양 합계랑 같이 용기 추가금까지 포함한 가격을 가져온다
+  const selectedFlavors = flavorIds.flatMap((flavorId) => {
+    const flavor = flavorOptions.find((option) => option.id === flavorId);
+    return flavor ? [flavor] : [];
+  });
+  const { nutrition, price } = calculateOrderTotals(
+    { size, container, flavors: selectedFlavors },
+    [],
+  );
+
+  // 맛 한 칸이 차지하는 중량  내 주문 칸에서 맛 이름 옆에 보여 준다
+  // 예를 들어 파인트 336g에 3칸이면 한 칸은 112g
+  const gramsPerSlot = Math.round(size.weightG / size.flavorCount);
+
+  // 저당 게이지 막대 길이를 퍼센트로 계산한다
+  // 기준을 넘어도 막대가 칸 밖으로 나가지 않게 100%에서 멈추게 한다
+  // isSugarOver가 true면 숫자와 막대를 빨간색으로 그린다
+  const sugarPercent = Math.min(
+    (nutrition.sugar / SUGAR_GAUGE_LIMIT_G) * 100,
+    100,
+  );
+  const isSugarOver = nutrition.sugar > SUGAR_GAUGE_LIMIT_G;
+
+  // 맛 칸 수만큼 1부터 번호를 만든다  3칸이면 1 2 3
+  const slotNumbers = Array.from(
+    { length: size.flavorCount },
+    (_, index) => index + 1,
+  );
+
+  return (
+    <div className="mt-8 grid gap-6 md:grid-cols-3">
+      <section className="md:col-span-2">
+        <h2 className="text-xl font-bold">맛 고르기</h2>
+
+        {/* 전체 메뉴와 같은 검색과 알레르기 제외 조건을 쓴다 */}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <label className="flex flex-col gap-1 text-sm">
+            맛 검색
+            <input
+              value={keyword}
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder="맛 이름이나 재료로 검색"
+              className="rounded-md border px-3 py-2"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            제외할 알레르기
+            <select
+              value={allergen}
+              onChange={(event) => setAllergen(event.target.value)}
+              className="rounded-md border px-3 py-2"
+            >
+              <option value="">제외 안 함</option>
+              {ALLERGENS.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {visibleFlavors.length === 0 && (
+          <p className="mt-6 rounded-lg border border-dashed p-6 text-center text-zinc-500">
+            조건에 맞는 맛이 없어요
+          </p>
+        )}
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {visibleFlavors.map((flavor) => (
+            <div
+              key={flavor.id}
+              className="relative grid grid-cols-[minmax(0,1fr)_auto] content-start gap-2 rounded-lg border p-2.5"
+            >
+              {/* 사진 주소가 없어도 위쪽 사진 자리는 그대로 둔다 */}
+              <div className="relative col-span-2 aspect-[2/1] overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-800">
+                {flavor.imageUrl && (
+                  <Image
+                    src={flavor.imageUrl}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1152px) 216px, (min-width: 768px) 22vw, (min-width: 640px) 33vw, calc(100vw - 70px)"
+                    className="object-contain"
+                  />
+                )}
+              </div>
+              {/* 버튼의 클릭 영역을 사진까지 넓혀서 어디를 눌러도 맛을 고를 수 있게 한다 */}
+              <button
+                type="button"
+                onClick={() => handleSelectFlavor(flavor.id)}
+                disabled={isFull}
+                className="text-left enabled:cursor-pointer enabled:after:absolute enabled:after:inset-0 disabled:opacity-40"
+              >
+                <span className="block text-sm font-medium">{flavor.name}</span>
+                {/* 팝업과 같은 115g 기준 칼로리를 이름 아래에 보여 준다 */}
+                <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-300">
+                  {flavor.nutrition.calories}kcal
+                </span>
+                {/* DB에서 읽은 영문 이름이 있을 때만 카드에 붙인다 */}
+                {flavor.nameEn && (
+                  <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-300">
+                    {flavor.nameEn}
+                  </span>
+                )}
+                {/* 전체 메뉴와 같은 기준으로 저당과 고단백 배지를 붙인다 */}
+                <span className="mt-1 flex flex-wrap gap-1">
+                  {flavor.nutrition.sugar <= SUGAR_MAX && (
+                    <span className="rounded-full bg-amber-100 px-2 text-xs text-amber-950">
+                      저당
+                    </span>
+                  )}
+                  {flavor.nutrition.protein >= PROTEIN_MIN && (
+                    <span className="rounded-full bg-cyan-100 px-2 text-xs text-cyan-950">
+                      고단백
+                    </span>
+                  )}
+                </span>
+                {flavor.ingredients.length > 0 && (
+                  <span className="mt-1 block text-xs">
+                    재료 : {flavor.ingredients.join(", ")}
+                  </span>
+                )}
+                {flavor.allergens.length > 0 && (
+                  <span className="mt-1 block text-xs">
+                    알레르기 : {flavor.allergens.join(", ")}
+                  </span>
+                )}
+              </button>
+
+              {/* ⓘ는 선택 버튼 위에 둬서 맛 칸이 꽉 차도 누를 수 있다 */}
+              <button
+                type="button"
+                aria-label={`${flavor.name} 상세 정보`}
+                aria-haspopup="dialog"
+                onClick={() => setDetailFlavor(flavor)}
+                className="relative z-10 grid size-8 cursor-pointer place-items-center self-start
+                  rounded-md border text-base hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              >
+                ⓘ
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 오른쪽 내 주문 칸  고른 맛과 영양 합계와 저당 게이지를 보여 준다 */}
+      <aside className="h-fit rounded-xl border p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold">내 주문</h2>
+          {/* 맛을 하나라도 골랐을 때만 다시 고르기 버튼을 보여 준다  누르면 고른 맛이 전부 비워진다 */}
+          {flavorIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setFlavorIds([])}
+              className="text-sm text-zinc-500 underline"
+            >
+              맛 다시 고르기
+            </button>
+          )}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between">
+          <p className="font-semibold">
+            {size.name}
+            {container && (
+              <span className="ml-1 text-sm font-normal text-zinc-500">
+                · {container.name}
+              </span>
+            )}
+          </p>
+          {/* aria-live는 고른 칸 수가 바뀔 때 화면 낭독기가 읽어 준다 */}
+          <p className="text-zinc-600" aria-live="polite">
+            {flavorIds.length}/{size.flavorCount}
+          </p>
+        </div>
+
+        <ol aria-label="맛 선택 칸" className="mt-3 space-y-2">
+          {slotNumbers.map((slotNumber) => {
+            // 첫 번째 칸은 배열의 0번이라 칸 번호에서 1을 뺀다
+            const flavorId = flavorIds[slotNumber - 1];
+            const flavor = flavorOptions.find(
+              (option) => option.id === flavorId,
+            );
+
+            // 고른 칸은 회색 박스에 맛 이름과 중량을 보여 주고 안 고른 칸은 점선 박스에 빈 칸이라고 보여 준다
+            return flavor ? (
+              <li key={slotNumber}>
+                {/* 칸 전체가 버튼이라 맛 이름을 누르면 그 칸이 지워진다 */}
+                {/* 마우스를 올리면 중량 자리에 지우기 표시가 나와서 누르면 지워진다는 걸 알 수 있다 */}
+                <button
+                  type="button"
+                  onClick={() => handleRemoveFlavor(slotNumber - 1)}
+                  aria-label={`${slotNumber}번째 칸 ${flavor.name} 지우기`}
+                  className="group flex w-full items-center justify-between rounded-lg border bg-zinc-50 px-4 py-3 text-left hover:border-red-300 hover:bg-red-50"
+                >
+                  <span>{flavor.name}</span>
+                  <span className="text-zinc-500 group-hover:hidden">
+                    {gramsPerSlot}g
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="hidden text-sm text-red-500 group-hover:inline"
+                  >
+                    지우기 ✕
+                  </span>
+                </button>
+              </li>
+            ) : (
+              <li
+                key={slotNumber}
+                className="rounded-lg border border-dashed px-4 py-3 text-center text-zinc-400"
+              >
+                빈 칸
+              </li>
+            );
+          })}
+        </ol>
+
+        {/* 합계 영역  nutritionRows 순서대로 다섯 줄을 그린다 */}
+        <div className="mt-5 border-t pt-4">
+          <h3 className="font-semibold">합계</h3>
+          <dl className="mt-3 space-y-1.5 text-sm">
+            {nutritionRows.map(({ key, label, unit, digits }) => (
+              <div key={key} className="flex justify-between">
+                <dt className="text-zinc-600">{label}</dt>
+                <dd>
+                  {nutrition[key].toFixed(digits)}
+                  {unit}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="mt-4">
+            <div className="flex justify-between text-sm">
+              <span>저당 게이지 (당류)</span>
+              <span className={isSugarOver ? "text-red-600" : "text-zinc-600"}>
+                {nutrition.sugar.toFixed(1)}g / {SUGAR_GAUGE_LIMIT_G}g
+              </span>
+            </div>
+            <div
+              // role이 meter라서 화면 낭독기가 게이지로 읽어 준다  aria-value 값은 0부터 기준값까지
+              role="meter"
+              aria-label="저당 게이지"
+              aria-valuemin={0}
+              aria-valuemax={SUGAR_GAUGE_LIMIT_G}
+              aria-valuenow={Number(nutrition.sugar.toFixed(1))}
+              className="mt-2 h-3 overflow-hidden rounded-full border bg-zinc-100"
+            >
+              <div
+                className={`h-full rounded-full ${isSugarOver ? "bg-red-500" : "bg-zinc-500"}`}
+                style={{ width: `${sugarPercent}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* 사이즈랑 용기 가격을 합쳐서 지금 금액을 보여 준다 */}
+        <dl className="mt-4 space-y-1 rounded-md border p-3 text-sm">
+          <div className="flex justify-between gap-2">
+            <dt>{size.name}{container && ` · ${container.name}`}</dt>
+            <dd>{price.toLocaleString("ko-KR")}원</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt>맛 추가 금액</dt>
+            <dd>+0원</dd>
+          </div>
+          <div className="flex justify-between gap-2 border-t pt-2 font-bold">
+            <dt>지금 금액</dt>
+            <dd>{price.toLocaleString("ko-KR")}원</dd>
+          </div>
+        </dl>
+
+        {/* 뒤로 갈 때 고른 사이즈와 용기와 맛을 주소에 담아 둔다 */}
+        <Link
+          href={`/order?${makeOrderQuery(size.id, container?.id ?? null, flavorIds)}`}
+          className="mt-4 block w-full rounded-lg border py-3 text-center text-sm font-semibold"
+        >
+          뒤로가기
+        </Link>
+        <button
+          type="button"
+          // 맛 칸을 다 채워야 다음 버튼이 눌린다
+          onClick={handleNext}
+          disabled={!isFull}
+          className="mt-2 w-full rounded-lg bg-zinc-900 py-3 font-semibold text-white disabled:opacity-40"
+        >
+          다음: 토핑
+        </button>
+      </aside>
+
+      {/* 팝업을 닫을 때는 보고 있던 맛만 비운다 */}
+      {detailFlavor && (
+        <FlavorDetailsDialog
+          flavor={detailFlavor}
+          onClose={() => setDetailFlavor(null)}
+        />
+      )}
+    </div>
+  );
+}
