@@ -112,7 +112,8 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
         }}
       >
         <option value="">제외 안 함</option>
-        {ALLERGENS.map((base) => (
+        {/* 우유는 모든 맛에 들어 있어서 빼면 0개 → 목록에서 뺌 (공통 ALLERGENS 는 주문하기도 써서 그대로 둠) */}
+        {ALLERGENS.filter((a) => a !== "우유").map((base) => (
           <option key={base} value={base}>
             {base}
           </option>
@@ -185,58 +186,64 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
             //    Link 는 이미 import 되어 있음
             //    품절이어도 상세는 볼 수 있음 (와이어프레임 3번 규칙) → 링크는 막지 않기
             // 품절이면 카드 흐리게
-            <li
-              key={fla.flavor_id}
-              className={`border rounded-lg p-3 flex flex-col ${fla.flavor_status === "sold_out" ? "opacity-50 bg-gray-100" : ""}`}
-            >
-              <img
-                className="self-center"
-                src={fla.image_url}
-                alt={`${fla.flavor_name} 이미지`}
-                width={120}
-              />
-              {/* 맛 이름 + 품절이면 [품절] 배지 */}
-              <div className="flex items-center gap-2 bg-amber-50">
-                <p className="text-lg font-bold text-pink-600">
-                  {fla.flavor_name}
-                </p>
-                {fla.flavor_status === "sold_out" && (
-                  <span className="rounded-full bg-gray-700 px-2 py-1 text-xs text-white">
-                    품절
-                  </span>
-                )}
-              </div>
-              <p className="text-sm text-gray-400">{fla.name_en}</p>
-              <p className="mb-4">{fla.calories} kcal</p>
-
-              {/* 저당 · 고단백 배지 (기준 숫자는 공통 필터의 SUGAR_MAX · PROTEIN_MIN) */}
-              <div className="flex gap-1">
-                {fla.sugar_g <= SUGAR_MAX && (
-                  <span className=" rounded-full px-2 text-xs bg-amber-100">
-                    저당
-                  </span>
-                )}
-                {fla.protein_g >= PROTEIN_MIN && (
-                  <span className=" rounded-full px-2 text-xs bg-cyan-100">
-                    고단백
-                  </span>
-                )}
-              </div>
-
-              {/* 재료 · 알레르기 (mt-auto: 카드 맨 아래에 붙이기) */}
-              <div className="flex flex-col mt-auto">
-                <p className="text-sm">
-                  재료:
-                  {fla.ingredients.map((item) => (
-                    <span key={item}>{item} </span>
-                  ))}
-                </p>
-                {fla.allergens.length > 0 && (
-                  <p className="mt-0.5 text-sm bg-red-100">
-                    알레르기: {fla.allergens.join(", ")}
+            <li key={fla.flavor_id}>
+              <Link
+                href={`/flavors/${fla.flavor_id}`}
+                className={`group flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:border-pink-300 ${
+                  fla.flavor_status === "sold_out"
+                    ? "opacity-50 bg-gray-100"
+                    : ""
+                }`}
+              >
+                <img
+                  className="self-center transition duration-300 group-hover:scale-120"
+                  src={fla.image_url}
+                  alt={`${fla.flavor_name} 이미지`}
+                  width={120}
+                />
+                {/* 맛 이름 + 품절이면 [품절] 배지 */}
+                <div className="flex items-center gap-2 bg-amber-50">
+                  <p className="text-lg font-bold text-pink-600">
+                    {fla.flavor_name}
                   </p>
-                )}
-              </div>
+                  {fla.flavor_status === "sold_out" && (
+                    <span className="rounded-full bg-gray-700 px-2 py-1 text-xs text-white">
+                      품절
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-gray-400">{fla.name_en}</p>
+                <p className="mb-4">{fla.calories} kcal</p>
+
+                {/* 저당 · 고단백 배지 (기준 숫자는 공통 필터의 SUGAR_MAX · PROTEIN_MIN) */}
+                <div className="flex gap-1">
+                  {fla.sugar_g <= SUGAR_MAX && (
+                    <span className=" rounded-full px-2 text-xs bg-amber-100">
+                      저당
+                    </span>
+                  )}
+                  {fla.protein_g >= PROTEIN_MIN && (
+                    <span className=" rounded-full px-2 text-xs bg-cyan-100">
+                      고단백
+                    </span>
+                  )}
+                </div>
+
+                {/* 재료 · 알레르기 (mt-auto: 카드 맨 아래에 붙이기) */}
+                <div className="flex flex-col mt-auto">
+                  <p className="text-sm">
+                    재료:
+                    {fla.ingredients.map((item) => (
+                      <span key={item}>{item} </span>
+                    ))}
+                  </p>
+                  {fla.allergens.length > 0 && (
+                    <p className="mt-0.5 text-sm bg-red-100">
+                      알레르기: {fla.allergens.join(", ")}
+                    </p>
+                  )}
+                </div>
+              </Link>
             </li>
           ))}
         </ul>
