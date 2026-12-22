@@ -55,3 +55,9 @@ Thumbs.db
 /certs
 *.cert
 *.crt
+
+
+# ===== DB 폴더: 기록용 SQL만 올리고, 비밀번호 들어간 SQL은 제외 =====
+db/private/
+*admin*.sql
+*.secret.sql
