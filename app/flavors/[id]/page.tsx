@@ -5,6 +5,7 @@
 // 수량 선택은 없음 (조합 단위라 장바구니에서 바꿈)
 
 import { getFlavorCatalog } from "@/lib/flavor-catalog"; // 동현님 공통 함수 (#76)
+import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -17,23 +18,28 @@ export default async function FlavorDetailPage({
   // 1. 주소에서 맛 번호 꺼내기
   //    힌트: const { id } = await params;
   //    주의: 주소에서 온 값은 항상 글자(string) → Number(id) 로 숫자로 바꾸기
-
+  const { id } = await params;
+  const flavorId = Number(id);
   // 2. 맛 목록 가져오기 → SQL 직접 안 써도 됨!
   //    동현님이 만든 lib/flavor-catalog.ts 의 getFlavorCatalog("menu") 가
   //    숨김 아닌 맛 전부 + 포화지방(saturated_fat_g) · 나트륨(sodium_mg) 까지 가져와 줌
   //    힌트: const flavors = await getFlavorCatalog("menu");   (전체 메뉴 page.tsx 와 같은 줄)
   //    주의: "order" 가 아니라 "menu" ! ("order" 는 판매중만 → 품절 맛 상세가 안 열림)
+  const flavors = await getFlavorCatalog("menu");
 
   // 3. 그중에서 주소 번호와 같은 맛 하나 찾기
   //    힌트: const flavor = flavors.find((f) => f.flavor_id === 1번에서 만든 숫자);
   //    주의: find 는 못 찾으면 undefined
+  const flavor = flavors.find((f) => f.flavor_id === flavorId);
 
   // 4. 못 찾았으면 → 없는 번호거나 숨김 맛 → 404 페이지
   //    힌트: import { notFound } from "next/navigation"; 하고 if (!flavor) notFound();
   //    이 줄 아래부터는 flavor 가 꼭 있음 (타입도 알아서 맞춰짐)
+  if (!flavor) notFound();
 
   // 5. 품절인지 알아 두기
   //    힌트: const isSoldOut = flavor.flavor_status === "sold_out";
+  const inSoldOut = flavor.flavor_status === "sold_out";
 
   // 6. 시작 가격 가져오기 ("4,300원부터")
   //    맛마다 가격이 같고 사이즈가 가격을 정함 → 제일 싼 사이즈 가격 = 시작 가격
