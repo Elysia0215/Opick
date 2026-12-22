@@ -1,40 +1,27 @@
-// sessionStorage에 남긴 완료 정보를 읽어야 해서 클라이언트 컴포넌트로 만든다
-"use client";
-
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
-import { subscribeToPreviewCart } from "@/features/cart/preview-cart";
-import {
-  getPreviewOrderSnapshot,
-  parsePreviewOrder,
-  previewPickupStore,
-} from "@/features/order/preview-order";
+import { previewPickupStore } from "@/features/order/preview-order";
+import type { CompletedOrder } from "@/lib/orders";
 
-// 가격을 천 단위마다 쉼표를 찍은 모양으로 바꿔 주는 도구
 const won = new Intl.NumberFormat("ko-KR");
+const orderSteps = [
+  { status: "paid", label: "주문완료" },
+  { status: "preparing", label: "준비중" },
+  { status: "ready", label: "픽업가능" },
+  { status: "done", label: "수령완료" },
+];
 
-// page.tsx에서 주소의 주문 ID를 받아서 그 주문의 완료 정보를 보여 준다
-export default function OrderComplete({ orderId }: { orderId: string }) {
-  // 결제한 상품은 장바구니에서 빠졌으니 저장해 둔 완료 정보를 읽는다
-  const raw = useSyncExternalStore<string | null | undefined>(
-    subscribeToPreviewCart,
-    () => getPreviewOrderSnapshot(orderId),
-    () => undefined,
-  );
-
-  // 서버에서 처음 그릴 때는 저장소를 못 읽어서 불러오는 중 문구를 보여 준다
-  if (raw === undefined) {
-    return <p className="mt-4">주문 내용을 불러오는 중입니다.</p>;
-  }
-
-  // 저장된 값이 없으면 null  있으면 parsePreviewOrder로 주문 객체로 바꾼다
-  const order = raw === null ? null : parsePreviewOrder(raw, orderId);
-
-  // 다른 탭에서 열었거나 탭을 닫았다 열면 sessionStorage가 비어서 주문을 찾을 수 없다고 보여 준다
+// 현재 회원의 주문으로 서버에서 확인한 내용만 그린다
+export default function OrderComplete({
+  order,
+  cartUpdateFailed,
+}: {
+  order: CompletedOrder | null;
+  cartUpdateFailed: boolean;
+}) {
   if (!order) {
     return (
       <section className="mt-6 rounded-lg border p-4">
-        <p>이 탭에서 완료된 주문을 찾을 수 없습니다.</p>
+        <p>완료된 주문을 찾을 수 없습니다.</p>
         <Link href="/order" className="mt-3 inline-block underline">
           주문하기
         </Link>
@@ -42,21 +29,28 @@ export default function OrderComplete({ orderId }: { orderId: string }) {
     );
   }
 
+  const currentStep = orderSteps.findIndex(({ status }) => status === order.status);
+
   return (
     <div className="mt-2 space-y-6">
+      {cartUpdateFailed && (
+        <p role="alert" className="rounded-lg border p-3 text-sm">
+          주문은 저장됐지만 장바구니를 정리하지 못했습니다. 주문내역을 확인해 주세요.
+        </p>
+      )}
       <section aria-label="주문 진행 상태" className="text-center">
-        {/* 저장된 주문 ID의 앞부분을 화면에 나오는 주문번호로 쓴다 */}
-        <p className="text-sm">주문번호 OPICK-{order.id.slice(0, 8).toUpperCase()}</p>
-        {/* 모의 결제로 막 완료한 주문이라 첫 단계만 강조한다 */}
+        <p className="text-sm">주문번호 {order.orderNo}</p>
+        {order.status === "canceled" && <p className="mt-2 text-sm">취소된 주문입니다.</p>}
+        {/* DB에 저장된 지금 주문 상태에 맞는 단계만 강조한다 */}
         <ol className="mt-5 flex flex-wrap items-center justify-center gap-1.5 text-xs sm:gap-2">
-          {["주문완료", "준비중", "픽업가능", "수령완료"].map((step, index) => (
-            <li key={step} className="flex items-center gap-1.5 sm:gap-2" aria-current={index === 0 ? "step" : undefined}>
+          {orderSteps.map(({ status, label }, index) => (
+            <li key={status} className="flex items-center gap-1.5 sm:gap-2" aria-current={index === currentStep ? "step" : undefined}>
               {index > 0 && <span aria-hidden="true" className="text-zinc-400">→</span>}
-              <span className={index === 0
+              <span className={index === currentStep
                 ? "rounded-full bg-zinc-600 px-3 py-1.5 font-semibold text-white"
                 : "rounded-full border px-3 py-1.5"
               }>
-                {step}
+                {label}
               </span>
             </li>
           ))}
@@ -71,8 +65,8 @@ export default function OrderComplete({ orderId }: { orderId: string }) {
             {order.items.map((item) => (
               <li key={item.key} className="flex justify-between gap-3">
                 <span>
-                  {item.sizeName} · {item.containerName ?? "용기 없음"} · 맛 {item.flavorNames.length}개
-                  {item.toppingNames.length > 0 && ` · 토핑 ${item.toppingNames.length}개`}
+                  {item.sizeName} · {item.containerName ?? "용기 없음"} · 맛 {item.flavorCount}개
+                  {item.toppingCount > 0 && ` · 토핑 ${item.toppingCount}개`}
                   {" × "}{item.quantity}
                 </span>
                 <span className="shrink-0">{won.format(item.linePrice)}원</span>

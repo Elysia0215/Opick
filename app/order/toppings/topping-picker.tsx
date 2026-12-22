@@ -4,21 +4,25 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { addToCart } from "@/features/cart/cart";
+import { addToCart, MissingCartItemError, replaceCartItem } from "@/features/cart/cart";
+import { checkOrderFlavors } from "../actions";
 import { updatePreviewCart } from "@/features/cart/preview-cart";
 import {
   calculateOrderTotals,
+  makeOrderQuery,
   nutritionRows,
   type OrderSelection,
   type ToppingOption,
 } from "@/features/order/order-options";
 
 // selection은 page.tsx에서 확인을 마친 사이즈·용기·맛 조합
-// previousHref는 이전: 맛 버튼이 돌아갈 주소
+// editKey는 다시 담을 때만 바꿀 원래 장바구니 항목을 가리킨다
 type ToppingPickerProps = {
+  memberId: number;
   selection: OrderSelection;
   toppings: ToppingOption[];
-  previousHref: string;
+  initialToppingIds: number[];
+  editKey?: string;
 };
 
 // 가격을 천 단위마다 쉼표를 찍은 모양으로 바꿔 주는 도구
@@ -27,14 +31,22 @@ const won = new Intl.NumberFormat("ko-KR");
 // 같은 폴더의 page.tsx에서 고른 조합이랑 DB에서 읽은 토핑을 받는다
 // 토핑이 바뀌면 order-options.ts에서 합계를 다시 구하고 담기를 마치면 /cart로 간다
 export default function ToppingPicker({
+  memberId,
   selection,
   toppings,
-  previousHref,
+  initialToppingIds,
+  editKey,
 }: ToppingPickerProps) {
   const router = useRouter();
   const { size, container, flavors } = selection;
-  // 고른 토핑 ID 목록  처음에는 아무것도 안 고른 상태
-  const [toppingIds, setToppingIds] = useState<number[]>([]);
+  // 수정하러 왔으면 장바구니에서 고른 토핑부터 보여 준다
+  const [toppingIds, setToppingIds] = useState(initialToppingIds);
+  const flavorIds = flavors.map((flavor) => flavor.id);
+  // 뒤로 갔다가 돌아와도 방금 고른 토핑이 남아 있게 주소로 넘긴다
+  const previousQuery = makeOrderQuery(size.id, container?.id ?? null, flavorIds, {
+    editKey,
+    toppingId: toppingIds.map(String),
+  });
   // 담기 버튼을 누른 뒤 처리 중인지  두 번 눌려서 두 번 담기는 걸 막는다
   const [adding, setAdding] = useState(false);
   // 담기에 실패했을 때 보여 줄 문구  비어 있으면 아무것도 안 보인다
@@ -53,7 +65,7 @@ export default function ToppingPicker({
   }
 
   // 장바구니 담기 버튼을 눌렀을 때 실행된다
-  function handleAddToCart() {
+  async function handleAddToCart() {
     // 이미 담는 중이면 다시 실행하지 않는다
     if (adding) {
       return;
@@ -63,21 +75,33 @@ export default function ToppingPicker({
     setCartError("");
 
     try {
-      // cart.ts의 addToCart로 같은 조합을 찾아 수량을 합친다
-      // 합친 목록은 preview-cart.ts에서 지금 탭의 sessionStorage에 넣어 둔다
-      // 장바구니랑 주문서는 저장된 ID로 메뉴를 찾아 이름과 가격을 보여 준다
-      updatePreviewCart((items) =>
-        addToCart(items, {
-          sizeId: size.id,
-          containerId: container?.id ?? null,
-          flavorIds: flavors.map((flavor) => flavor.id),
-          toppingIds,
-          quantity: 1,
-        }),
+      // 토핑을 고르는 사이 품절됐으면 장바구니에 담기 전에 멈춘다
+      const flavorError = await checkOrderFlavors(memberId, flavorIds);
+      if (flavorError) {
+        setCartError(flavorError);
+        setAdding(false);
+        return;
+      }
+
+      const nextSelection = {
+        sizeId: size.id,
+        containerId: container?.id ?? null,
+        flavorIds,
+        toppingIds,
+        quantity: 1,
+      };
+
+      // 다시 담을 때만 원래 상품을 새 조합으로 바꾸고 그 전까지는 그대로 둔다
+      updatePreviewCart(memberId, (items) =>
+        editKey === undefined
+          ? addToCart(items, nextSelection)
+          : replaceCartItem(items, editKey, nextSelection),
       );
       // 브라우저 저장소가 꽉 찼거나 막혀 있으면 여기로 와서 안내 문구를 보여 주고 버튼을 다시 살린다
-    } catch {
-      setCartError("장바구니에 담지 못했습니다. 다시 시도해 주세요.");
+    } catch (error) {
+      setCartError(error instanceof MissingCartItemError
+        ? error.message
+        : "장바구니에 담지 못했습니다. 다시 시도해 주세요.");
       setAdding(false);
       return;
     }
@@ -183,7 +207,7 @@ export default function ToppingPicker({
           </p>
         </div>
         <Link
-          href={previousHref}
+          href={`/order/flavors?${previousQuery}`}
           className="inline-block w-full rounded-lg border px-4 py-2 text-center"
         >
           뒤로가기
@@ -198,7 +222,7 @@ export default function ToppingPicker({
               text-white hover:bg-zinc-800 disabled:opacity-50"
           >
             {/* 담는 중에는 버튼 글자를 바꿔서 눌렸다는 걸 알려 준다 */}
-            {adding ? "담는 중..." : "장바구니 담기"}
+            {adding ? "담는 중..." : editKey === undefined ? "장바구니 담기" : "장바구니에 다시 담기"}
           </button>
 
           {/* 실패 문구가 있을 때만 role alert로 보여 준다 */}

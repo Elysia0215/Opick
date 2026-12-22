@@ -40,6 +40,7 @@ export type FlavorDetails = FlavorOption & {
   imageUrl: string | null;
   nameEn: string | null;
   category: string | null;
+  isSoldOut: boolean;
   ingredients: string[];
   allergens: string[];
 };
@@ -75,11 +76,9 @@ export type OrderSelection = {
   flavors: FlavorOption[];
 };
 
-// 저당 게이지에서 기준으로 쓰는 당류 g 값
-// 맛 고르기 화면의 내 주문 칸에서 지금까지 고른 당류를 이 값과 비교해서 막대로 보여 준다
-// 넘으면 숫자와 막대가 빨간색으로 바뀐다
-// 아직 팀 기준이 없어서 임시로 25를 넣어 뒀다  기준이 정해지면 이 숫자만 바꾸면 된다
-export const SUGAR_GAUGE_LIMIT_G = 25;
+// 맛 고르기와 장바구니에서 같은 당류 목표를 보여 주려고 50g을 같이 쓴다
+// 저당만 보기는 DB 배지 기준으로 맛 하나를 거르니까 게이지 목표와 따로 둔다
+export const SUGAR_GAUGE_LIMIT_G = 50;
 
 // 영양 정보를 화면에 그릴 때 순서와 이름과 단위를 정해 둔 목록
 // key는 Nutrition 안의 이름  digits는 소수점 몇 자리까지 보여 줄지
@@ -143,6 +142,8 @@ export type OrderSearchParams = {
   sizeId?: string | string[];
   containerId?: string | string[];
   flavorId?: string | string[];
+  toppingId?: string | string[];
+  editKey?: string | string[];
 };
 
 // 다음 단계로 넘어갈 때도 이전 단계로 돌아갈 때도 같은 형식으로 주소를 만든다
@@ -150,6 +151,7 @@ export function makeOrderQuery(
   sizeId: number,
   containerId: number | null,
   flavorIds: number[],
+  draft?: Pick<OrderSearchParams, "toppingId" | "editKey">,
 ): string {
   // sizeId는 항상 넣는다
   const query = new URLSearchParams({ sizeId: String(sizeId) });
@@ -162,6 +164,14 @@ export function makeOrderQuery(
   // 같은 맛을 두 번 골랐으면 주소에도 해당 ID를 두 번 넣는다
   for (const flavorId of flavorIds) {
     query.append("flavorId", String(flavorId));
+  }
+
+  // 남은 단계에서도 고른 토핑과 바꿀 장바구니 항목을 찾을 수 있게 넘긴다
+  if (typeof draft?.editKey === "string") {
+    query.set("editKey", draft.editKey);
+  }
+  for (const toppingId of [draft?.toppingId ?? []].flat()) {
+    query.append("toppingId", toppingId);
   }
 
   // sizeId=1&containerId=2&flavorId=3 같은 문자열로 돌려준다
@@ -204,8 +214,8 @@ export function readOrderSelection(
   for (const id of requestedIds) {
     const flavor = flavorOptions.find((option) => String(option.id) === id);
 
-    // 판매가 끝났거나 없는 맛 ID면 잘못된 조합으로 보고 null을 돌려준다
-    if (!flavor) {
+    // 주소로 넣었거나 장바구니에 남아 있어도 품절 맛은 주문 조합에서 막는다
+    if (!flavor || flavor.isSoldOut) {
       return null;
     }
 

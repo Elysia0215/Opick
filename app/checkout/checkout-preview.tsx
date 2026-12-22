@@ -1,18 +1,20 @@
-// 폼 제출과 sessionStorage 읽기를 해야 해서 클라이언트 컴포넌트로 만든다
+// 폼 제출과 localStorage 읽기를 해야 해서 클라이언트 컴포넌트로 만든다
 "use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { submitMockOrder } from "./actions";
 import { combinationKey, type CartSelection } from "@/features/cart/cart";
 import { getCartSummary } from "@/features/cart/cart-summary";
 import {
   getPreviewCart,
   parsePreviewCart,
-  subscribeToPreviewCart,
+  updatePreviewCart,
+  usePreviewCart,
 } from "@/features/cart/preview-cart";
 import {
-  completePreviewOrder,
+  removePaidCartItems,
   previewPickupStore,
 } from "@/features/order/preview-order";
 import type { OrderCatalog } from "@/features/order/order-options";
@@ -21,11 +23,13 @@ import type { OrderCatalog } from "@/features/order/order-options";
 const won = new Intl.NumberFormat("ko-KR");
 
 // 같은 폴더의 page.tsx에서 서버가 읽어 온 DB 메뉴를 받는다
-// 장바구니에 담았던 조합은 같은 탭의 sessionStorage에서 다시 읽는다
+// 장바구니에 담았던 조합은 현재 회원의 localStorage에서 다시 읽는다
 export default function CheckoutPreview({
+  memberId,
   catalog,
   selectedKeys,
 }: {
+  memberId: number;
   catalog: OrderCatalog;
   selectedKeys?: string[];
 }) {
@@ -33,51 +37,73 @@ export default function CheckoutPreview({
   const selectedKeySet = selectedKeys ? new Set(selectedKeys) : undefined;
   // 결제에 실패했을 때 보여 줄 문구
   const [error, setError] = useState("");
+  const [paying, setPaying] = useState(false);
+  const submitting = useRef(false);
+  const lastAttempt = useRef<{ id: string; payload: string } | null>(null);
   // 결제가 끝나면 완료 화면 주소를 넣어 둔다  null이면 아직 결제 전
   const [completedPath, setCompletedPath] = useState<string | null>(null);
 
-  // preview-cart.ts에 저장된 조합과 수량을 /cart 화면과 같이 사용한다
-  // 저장값을 읽기 전까지만 로딩 문구를 보여 준다
-  const raw = useSyncExternalStore<string | null | undefined>(
-    subscribeToPreviewCart,
-    getPreviewCart,
-    () => undefined,
-  );
+  // 로딩이 끝나면 현재 회원의 키로 담아 둔 목록을 읽는다
+  const raw = usePreviewCart(memberId);
 
   // 모의 결제 버튼을 눌렀을 때 실행된다  실제 돈은 나가지 않는다
-  function handleMockPayment(event: FormEvent<HTMLFormElement>) {
+  async function handleMockPayment(event: FormEvent<HTMLFormElement>) {
     // 폼을 서버로 보내면서 새로고침되는 기본 동작을 막는다
     event.preventDefault();
 
     // 이미 결제가 끝났으면 버튼을 또 눌러도 다시 실행하지 않는다
-    if (completedPath) {
+    if (completedPath || submitting.current) {
       return;
     }
 
     // 폼 안의 input name 값으로 이름과 연락처를 꺼낼 수 있다
     const formData = new FormData(event.currentTarget);
+    const name = String(formData.get("name") ?? "");
+    const phone = String(formData.get("phone") ?? "");
+    const paidItems = rows.map(({ item }) => item);
+    submitting.current = true;
     setError("");
+    setPaying(true);
 
     try {
-      // preview-order.ts에서 입력값과 담은 목록을 확인하고 완료 화면에 보여 줄 내용을 저장한다
-      const orderId = completePreviewOrder(
-        String(formData.get("name") ?? ""),
-        String(formData.get("phone") ?? ""),
-        catalog,
-        selectedKeySet,
-      );
+      if (getPreviewCart(memberId) !== raw) {
+        setError("장바구니가 바뀌었습니다. 상품과 금액을 다시 확인해 주세요.");
+        return;
+      }
 
-      // 저장이 끝나면 결제한 상품이 장바구니에서 빠지면 완료 화면으로 바로 간다
-      const path = `/orders/${orderId}/complete`;
+      // 같은 내용으로 다시 시도할 때는 같은 번호를 보내 중복 주문을 막는다
+      const payload = JSON.stringify([name, phone, paidItems, totalPrice]);
+      if (lastAttempt.current?.payload !== payload) {
+        lastAttempt.current = { id: window.crypto.randomUUID(), payload };
+      }
+      const result = await submitMockOrder(
+        memberId,
+        lastAttempt.current.id,
+        name,
+        phone,
+        paidItems,
+        totalPrice,
+      );
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+
+      // 서버에서 주문 저장을 확인한 다음에만 장바구니를 정리한다
+      let path = `/orders/${result.orderId}/complete`;
+      try {
+        updatePreviewCart(memberId, (current) => removePaidCartItems(current, paidItems));
+      } catch {
+        // 주문은 이미 저장됐으니 다시 결제하지 않도록 완료 화면에서 알려 준다
+        path += "?cartUpdate=failed";
+      }
       setCompletedPath(path);
       router.replace(path);
-      // preview-order.ts에서 던진 에러 문구가 있으면 그대로 보여 주고 없으면 기본 문구를 보여 준다
-    } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "모의 결제를 완료하지 못했습니다.",
-      );
+    } catch {
+      setError("주문 저장 결과를 확인하지 못했습니다. 같은 내용으로 다시 시도해 주세요.");
+    } finally {
+      submitting.current = false;
+      setPaying(false);
     }
   }
 
@@ -188,7 +214,7 @@ export default function CheckoutPreview({
             autoComplete="name"
             placeholder="이름"
             required
-            maxLength={50}
+            maxLength={30}
             className="mt-1 w-full rounded-md border px-3 py-2"
           />
         </label>
@@ -233,10 +259,11 @@ export default function CheckoutPreview({
 
         <button
           type="submit"
+          disabled={paying}
           className="mt-4 w-full rounded-lg bg-zinc-900 px-4 py-2
-            font-semibold text-white hover:bg-zinc-800"
+            font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
         >
-          결제
+          {paying ? "확인 중..." : "결제"}
         </button>
 
         {error && (
