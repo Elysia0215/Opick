@@ -4,6 +4,8 @@ import {
   readOrderSelection,
   type OrderSearchParams,
 } from "@/features/order/order-options";
+import { pool } from "@/lib/db";
+import { getFlavorBadgeRules } from "@/lib/flavor-badge-rules";
 import { getOrderMenu } from "@/lib/order-catalog";
 import FlavorPicker from "./flavor-picker";
 
@@ -16,12 +18,23 @@ type FlavorPageProps = {
 // 사이즈 화면에서 오거나 토핑 화면에서 돌아오면 주소부터 읽는다
 // lib/order-catalog.ts에서 메뉴를 읽고 flavor-picker.tsx에 맛 목록을 넘겨준다
 export default async function FlavorPage({ searchParams }: FlavorPageProps) {
-  await requireOrderUser();
+  const { member_id: memberId } = await requireOrderUser();
 
-  // 사이즈와 용기와 판매 중인 맛을 DB에서 한 번에 읽는다
-  const menu = await getOrderMenu();
+  // 마이페이지가 저장한 성분 중 지금 로그인한 회원이 고른 것만 읽는다
+  const [menu, badgeRules, memberAllergens] = await Promise.all([
+    getOrderMenu(),
+    getFlavorBadgeRules(),
+    pool.query<{ allergen: string }>(
+      `SELECT allergen
+         FROM public.member_allergens
+        WHERE member_id = $1
+        ORDER BY allergen`,
+      [memberId],
+    ),
+  ]);
   // 주소에 적힌 ID가 진짜 메뉴에 있는지 order-options.ts의 readOrderSelection으로 확인한다
-  const selection = readOrderSelection(await searchParams, menu);
+  const draft = await searchParams;
+  const selection = readOrderSelection(draft, menu);
 
   // 주소를 직접 고쳤거나 없는 ID가 들어 있으면 처음 단계로 돌려보낸다
   if (!selection) {
@@ -50,10 +63,14 @@ export default async function FlavorPage({ searchParams }: FlavorPageProps) {
       {/* 토핑 화면에서 돌아올 때는 주소에 있던 맛 ID로 선택 칸을 채운다 */}
       {/* 맛 목록에 들어 있는 nameEn은 카드에서 쓰고 category는 필터에서 쓴다 */}
       <FlavorPicker
+        key={memberId}
+        badgeRules={badgeRules}
+        memberAllergens={memberAllergens.rows.map(({ allergen }) => allergen)}
         size={size}
         container={container}
         flavorOptions={menu.flavors}
         initialFlavorIds={flavors.map((flavor) => flavor.id)}
+        draft={{ editKey: draft.editKey, toppingId: draft.toppingId }}
       />
     </main>
   );

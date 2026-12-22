@@ -64,3 +64,33 @@ export function addToCart(
   }
   return nextItems;
 }
+
+// 수정한 상품이 이미 사라졌으면 새 상품으로 담지 않고 알려 준다
+export class MissingCartItemError extends Error {
+  constructor() {
+    super("수정할 상품을 찾을 수 없습니다. 장바구니를 다시 확인해 주세요.");
+  }
+}
+
+export function replaceCartItem(
+  items: CartSelection[],
+  originalKey: string,
+  selection: CartSelection,
+): CartSelection[] {
+  const original = items.find((item) => combinationKey(item) === originalKey);
+  if (!original) {
+    throw new MissingCartItemError();
+  }
+
+  // 수정할 때는 기존 항목의 수량을 그대로 가져간다
+  const replacement = { ...selection, quantity: original.quantity };
+  const replacementKey = combinationKey(replacement);
+  const remaining = items.filter((item) => item !== original);
+
+  // 바꾼 조합이 이미 있으면 평소 장바구니 담기와 같은 규칙으로 수량을 합친다
+  if (remaining.some((item) => combinationKey(item) === replacementKey)) {
+    return addToCart(remaining, replacement);
+  }
+
+  return items.map((item) => item === original ? replacement : item);
+}

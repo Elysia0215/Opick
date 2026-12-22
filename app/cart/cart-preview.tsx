@@ -1,31 +1,30 @@
-// 브라우저 sessionStorage를 읽고 수량 버튼을 눌러야 해서 클라이언트 컴포넌트로 만든다
+// 브라우저 localStorage를 읽고 수량 버튼을 눌러야 해서 클라이언트 컴포넌트로 만든다
 "use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { combinationKey, type CartSelection } from "@/features/cart/cart";
 import {
-  getPreviewCart,
   parsePreviewCart,
-  subscribeToPreviewCart,
+  usePreviewCart,
   updatePreviewCart,
 } from "@/features/cart/preview-cart";
 import { getCartSummary } from "@/features/cart/cart-summary";
-import type { OrderCatalog } from "@/features/order/order-options";
+import { makeOrderQuery, SUGAR_GAUGE_LIMIT_G, type OrderCatalog } from "@/features/order/order-options";
 
 // won은 가격을 천 단위마다 쉼표를 찍은 모양으로 바꿔 주는 도구
-// sugarGoal은 장바구니 당류 게이지의 하루 목표 g 값
 // buttonClass는 수량과 수정과 삭제 버튼이 같이 쓰는 모양
 const won = new Intl.NumberFormat("ko-KR");
-const sugarGoal = 50;
 const buttonClass = "rounded-md border px-4 py-2 text-sm hover:bg-zinc-100";
 
 // 같은 폴더의 page.tsx에서 서버가 읽어 온 DB 메뉴를 받는다
 // 이 화면의 수량 변경이랑 삭제랑 비우기는 preview-cart.ts에 저장한다
 export default function CartPreview({
+  memberId,
   catalog,
 }: {
+  memberId: number;
   catalog: OrderCatalog;
 }) {
   const router = useRouter();
@@ -41,22 +40,14 @@ export default function CartPreview({
     );
   }
 
-  // preview-cart.ts가 목록이 바뀌었다고 알려 주면 저장소를 다시 읽는다
-  // 처음 서버에서 화면을 그릴 때는 브라우저 값을 아직 못 읽어서 로딩을 보여 준다
-  // useSyncExternalStore는 리액트 밖에 있는 저장소 값을 화면과 맞춰 주는 훅
-  // 첫 번째는 바뀔 때 알려 주는 함수  두 번째는 브라우저에서 값을 읽는 함수  세 번째는 서버에서 쓸 값
-  // raw가 undefined면 아직 로딩 중  null이면 저장소를 못 연 것  문자열이면 담긴 목록
-  const raw = useSyncExternalStore<string | null | undefined>(
-    subscribeToPreviewCart,
-    getPreviewCart,
-    () => undefined,
-  );
+  // 로딩이 끝나면 현재 회원의 키로 담아 둔 목록을 읽는다
+  const raw = usePreviewCart(memberId);
 
   // 수량 변경과 삭제와 비우기가 모두 이 함수를 거쳐서 저장된다
   // 저장에 성공하면 에러 문구를 지우고 실패하면 안내 문구를 띄운다
   function changeItems(update: (items: CartSelection[]) => CartSelection[]) {
     try {
-      updatePreviewCart(update);
+      updatePreviewCart(memberId, update);
       setError("");
       return true;
     } catch {
@@ -76,7 +67,7 @@ export default function CartPreview({
     );
   }
 
-  // 수정과 삭제 버튼은 둘 다 누른 줄의 조합 키로 그 항목을 뺀다
+  // 삭제 버튼은 누른 줄의 조합 키로 그 항목을 뺀다
   function removeItem(key: string) {
     const removed = changeItems((items) =>
       items.filter((item) => combinationKey(item) !== key),
@@ -85,11 +76,13 @@ export default function CartPreview({
     return removed;
   }
 
-  // 장바구니에 저장이 끝나면 사이즈와 용기를 고르는 첫 화면으로 돌아간다
-  function editItem(key: string) {
-    if (removeItem(key)) {
-      router.push("/order");
-    }
+  // 수정 중에는 장바구니를 건드리지 않고 원래 조합을 주문 화면으로 넘긴다
+  function editItem(item: CartSelection) {
+    const query = makeOrderQuery(item.sizeId, item.containerId, item.flavorIds, {
+      editKey: combinationKey(item),
+      toppingId: item.toppingIds.map(String),
+    });
+    router.push(`/order?${query}`);
   }
 
   // 서버에서 처음 그릴 때는 브라우저 저장소를 못 읽어서 불러오는 중 문구를 보여 준다
@@ -193,7 +186,7 @@ export default function CartPreview({
                             </p>
                           </>
                         ) : (
-                          <p>현재 메뉴에서 확인할 수 없는 조합입니다.</p>
+                          <p>품절되었거나 현재 메뉴에서 주문할 수 없는 조합입니다.</p>
                         )}
                       </div>
                     </div>
@@ -226,7 +219,7 @@ export default function CartPreview({
                       <div className="flex flex-col gap-2">
                         <button
                           type="button"
-                          onClick={() => editItem(key)}
+                          onClick={() => editItem(item)}
                           className={buttonClass}
                         >
                           수정
@@ -286,14 +279,14 @@ export default function CartPreview({
             <div className="flex justify-between gap-2 text-sm">
               <span>총 당류</span>
               <span>
-                {totalSugar.toFixed(1)}g / {sugarGoal}g
+                {totalSugar.toFixed(1)}g / {SUGAR_GAUGE_LIMIT_G}g
               </span>
             </div>
             <progress
               aria-label="하루 당류 목표 대비 장바구니 당류"
-              max={sugarGoal}
+              max={SUGAR_GAUGE_LIMIT_G}
               // 목표를 넘어도 막대가 넘치지 않게 목표값에서 멈춘다
-              value={Math.min(totalSugar, sugarGoal)}
+              value={Math.min(totalSugar, SUGAR_GAUGE_LIMIT_G)}
               className="mt-2 h-3 w-full accent-zinc-600"
             />
           </div>

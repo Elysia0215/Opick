@@ -13,22 +13,29 @@ import {
   type ContainerOption,
   type FlavorDetails,
   type SizeOption,
+  type OrderSearchParams,
 } from "@/features/order/order-options";
 import {
-  ALLERGENS,
-  PROTEIN_MIN,
-  SUGAR_MAX,
-  filterFlavors,
+  FLAVOR_CATEGORIES,
+  type FlavorCategoryId,
 } from "@/features/flavors/flavor-filters";
+import {
+  filterOrderFlavors,
+  matchesBadgeRule,
+  type FlavorBadgeRules,
+} from "@/features/order/order-flavor-filters";
 import FlavorDetailsDialog from "./flavor-details-dialog";
 
-// size랑 container는 ① 단계에서 고른 값  flavorOptions는 DB에서 읽은 판매 중인 맛 전체
+// size랑 container는 ① 단계에서 고른 값  flavorOptions는 DB에서 읽은 판매 중인 맛과 품절 맛
 // initialFlavorIds는 토핑 화면에서 이전을 눌러 돌아왔을 때 이미 골라 둔 맛 ID들
 type FlavorPickerProps = {
   size: SizeOption;
   container: ContainerOption | null;
   flavorOptions: FlavorDetails[];
   initialFlavorIds: number[];
+  memberAllergens: string[];
+  badgeRules: FlavorBadgeRules;
+  draft: Pick<OrderSearchParams, "editKey" | "toppingId">;
 };
 
 // 같은 폴더의 page.tsx에서 맛 목록이랑 이전에 고른 맛을 받아 온다
@@ -38,6 +45,9 @@ export default function FlavorPicker({
   container,
   flavorOptions,
   initialFlavorIds,
+  memberAllergens,
+  badgeRules,
+  draft,
 }: FlavorPickerProps) {
   // 다음 버튼을 누르면 토핑 화면으로 보내 주려고 router를 꺼내 둔다
   const router = useRouter();
@@ -50,27 +60,20 @@ export default function FlavorPicker({
   const isFull = flavorIds.length === size.flavorCount;
 
   const [keyword, setKeyword] = useState("");
-  const [allergen, setAllergen] = useState("");
+  const [excludeMemberAllergens, setExcludeMemberAllergens] = useState(false);
+  const [categoryId, setCategoryId] = useState<FlavorCategoryId>("all");
+  const [lowSugarOnly, setLowSugarOnly] = useState(false);
+  const [highProteinOnly, setHighProteinOnly] = useState(false);
 
-  // 고른 맛은 그대로 두고 화면에 보이는 카드만 공통 필터로 거른다
-  const visibleFlavors = filterFlavors(
-    flavorOptions,
-    {
-      keyword,
-      categoryId: "all",
-      excludedAllergen: allergen,
-      lowSugarOnly: false,
-      highProteinOnly: false,
-    },
-    (flavor) => ({
-      name: flavor.name,
-      category: flavor.category,
-      ingredients: flavor.ingredients,
-      allergens: flavor.allergens,
-      sugar: flavor.nutrition.sugar,
-      protein: flavor.nutrition.protein,
-    }),
-  );
+  // 고른 맛은 그대로 두고 화면에 보이는 카드에만 필터를 적용한다
+  const visibleFlavors = filterOrderFlavors(flavorOptions, {
+    keyword,
+    categoryId,
+    excludedAllergens: excludeMemberAllergens ? memberAllergens : [],
+    badgeRules,
+    lowSugarOnly: Boolean(badgeRules.lowSugar) && lowSugarOnly,
+    highProteinOnly: Boolean(badgeRules.highProtein) && highProteinOnly,
+  });
 
   // 맛 카드를 눌렀을 때 실행된다
   // 이전 배열을 직접 고치지 않고 새 배열을 만들어서 바꿔야 화면이 다시 그려진다
@@ -101,7 +104,7 @@ export default function FlavorPicker({
     }
 
     // 맛 칸을 다 채우면 고른 ID를 주소에 넣어서 /order/toppings로 넘긴다
-    const query = makeOrderQuery(size.id, container?.id ?? null, flavorIds);
+    const query = makeOrderQuery(size.id, container?.id ?? null, flavorIds, draft);
     router.push(`/order/toppings?${query}`);
   }
 
@@ -142,7 +145,44 @@ export default function FlavorPicker({
       <section className="md:col-span-2">
         <h2 className="text-xl font-bold">맛 고르기</h2>
 
-        {/* 전체 메뉴와 같은 검색과 알레르기 제외 조건을 쓴다 */}
+        {/* 전체 메뉴에서 쓰는 분류와 같은 순서로 버튼을 보여 준다 */}
+        <div role="group" aria-label="맛 분류" className="mt-4 flex flex-wrap gap-2">
+          {FLAVOR_CATEGORIES.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={categoryId === id}
+              onClick={() => setCategoryId(id)}
+              className={`rounded-full border px-3 py-1.5 text-sm ${categoryId === id ? "bg-zinc-700 text-white" : ""}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* 둘 다 켜면 저당이면서 고단백인 맛만 남긴다 */}
+        <div className="mt-3 flex flex-wrap gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={Boolean(badgeRules.lowSugar) && lowSugarOnly}
+              disabled={!badgeRules.lowSugar}
+              onChange={(event) => setLowSugarOnly(event.target.checked)}
+            />
+            저당만 보기
+          </label>
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={Boolean(badgeRules.highProtein) && highProteinOnly}
+              disabled={!badgeRules.highProtein}
+              onChange={(event) => setHighProteinOnly(event.target.checked)}
+            />
+            고단백만 보기
+          </label>
+        </div>
+
+        {/* 알레르기 제외를 켰을 때만 마이페이지에서 읽어 온 성분을 적용한다 */}
         <div className="mt-4 flex flex-wrap gap-3">
           <label className="flex flex-col gap-1 text-sm">
             맛 검색
@@ -153,21 +193,25 @@ export default function FlavorPicker({
               className="rounded-md border px-3 py-2"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
-            제외할 알레르기
-            <select
-              value={allergen}
-              onChange={(event) => setAllergen(event.target.value)}
-              className="rounded-md border px-3 py-2"
-            >
-              <option value="">제외 안 함</option>
-              {ALLERGENS.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex flex-col justify-center gap-1 text-sm">
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={excludeMemberAllergens}
+                onChange={(event) => setExcludeMemberAllergens(event.target.checked)}
+              />
+              알레르기 제외
+            </label>
+            {excludeMemberAllergens && (
+              memberAllergens.length > 0 ? (
+                <p className="text-zinc-500">제외 성분 {memberAllergens.join(", ")}</p>
+              ) : (
+                <Link href="/mypage" className="underline">
+                  마이페이지에서 제외할 성분 선택하기
+                </Link>
+              )
+            )}
+          </div>
         </div>
 
         {visibleFlavors.length === 0 && (
@@ -177,10 +221,11 @@ export default function FlavorPicker({
         )}
 
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {/* 필터에 맞는 품절 카드는 흐리게 보여 주고 선택 버튼만 막는다 */}
           {visibleFlavors.map((flavor) => (
             <div
               key={flavor.id}
-              className="relative grid grid-cols-[minmax(0,1fr)_auto] content-start gap-2 rounded-lg border p-2.5"
+              className={`relative grid grid-cols-[minmax(0,1fr)_auto] content-start gap-2 rounded-lg border p-2.5 ${flavor.isSoldOut ? "bg-zinc-100 opacity-65 dark:bg-zinc-800" : ""}`}
             >
               {/* 사진 주소가 없어도 위쪽 사진 자리는 그대로 둔다 */}
               <div className="relative col-span-2 aspect-[2/1] overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-800">
@@ -198,10 +243,15 @@ export default function FlavorPicker({
               <button
                 type="button"
                 onClick={() => handleSelectFlavor(flavor.id)}
-                disabled={isFull}
-                className="text-left enabled:cursor-pointer enabled:after:absolute enabled:after:inset-0 disabled:opacity-40"
+                disabled={isFull || flavor.isSoldOut}
+                className="text-left enabled:cursor-pointer enabled:after:absolute enabled:after:inset-0"
               >
                 <span className="block text-sm font-medium">{flavor.name}</span>
+                {flavor.isSoldOut && (
+                  <span className="mt-1 inline-block rounded-full bg-zinc-700 px-2 py-0.5 text-xs text-white">
+                    품절
+                  </span>
+                )}
                 {/* 팝업과 같은 115g 기준 칼로리를 이름 아래에 보여 준다 */}
                 <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-300">
                   {flavor.nutrition.calories}kcal
@@ -212,14 +262,14 @@ export default function FlavorPicker({
                     {flavor.nameEn}
                   </span>
                 )}
-                {/* 전체 메뉴와 같은 기준으로 저당과 고단백 배지를 붙인다 */}
+                {/* DB에서 받은 주문 화면 기준으로 배지를 붙인다 */}
                 <span className="mt-1 flex flex-wrap gap-1">
-                  {flavor.nutrition.sugar <= SUGAR_MAX && (
+                  {matchesBadgeRule(badgeRules.lowSugar, flavor.nutrition) && (
                     <span className="rounded-full bg-amber-100 px-2 text-xs text-amber-950">
                       저당
                     </span>
                   )}
-                  {flavor.nutrition.protein >= PROTEIN_MIN && (
+                  {matchesBadgeRule(badgeRules.highProtein, flavor.nutrition) && (
                     <span className="rounded-full bg-cyan-100 px-2 text-xs text-cyan-950">
                       고단백
                     </span>
@@ -383,7 +433,7 @@ export default function FlavorPicker({
 
         {/* 뒤로 갈 때 고른 사이즈와 용기와 맛을 주소에 담아 둔다 */}
         <Link
-          href={`/order?${makeOrderQuery(size.id, container?.id ?? null, flavorIds)}`}
+          href={`/order?${makeOrderQuery(size.id, container?.id ?? null, flavorIds, draft)}`}
           className="mt-4 block w-full rounded-lg border py-3 text-center text-sm font-semibold"
         >
           뒤로가기
