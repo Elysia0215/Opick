@@ -3,8 +3,9 @@
 
 import type { Flavor, SortKey } from "@/types/flavor";
 import { useState } from "react";
+import Link from "next/link";
 
-const PAGE_SIZE = 8; // 한 페이지에 보여 줄 맛 개수
+const PAGE_SIZE = 9; // 한 페이지에 보여 줄 맛 개수
 // [페이지 1] 와이어프레임 3번: 한 줄 3개 × 3줄 = 한 페이지 9개
 //    힌트: 8 을 9 로 바꾸기 (8 이면 마지막 줄에 카드가 2개만 남아서 비어 보임)
 
@@ -28,6 +29,10 @@ const PROTEIN_MIN = 6;
 
 type FlavorListProps = {
   flavors: Flavor[];
+  keyword: string;
+  // [검색 4] 헤더 검색창에 쓴 검색어를 page.tsx 에서 받아 오기
+  //    한 줄 추가: keyword: string;
+  //    그리고 아래 export default function FlavorList({ flavors }) 의 { } 안에도 keyword 추가
 };
 
 // ─────────────────────────────────────────────
@@ -139,11 +144,14 @@ const sortFlavors = (flavors: Flavor[], sortKey: SortKey): Flavor[] => {
   // 4. sortFlavors 완료!
 };
 
-export default function FlavorList({ flavors }: FlavorListProps) {
+export default function FlavorList({ flavors, keyword }: FlavorListProps) {
   // 1. 사용자가 바꾸는 값 4개를 state 로 만들어야지
   //    검색어(문자열), 제외할 알레르기(문자열), 정렬 기준(SortKey), 현재 페이지(숫자, 1부터)
   //    useState<SortKey>("latest") 모양. import { useState } from "react" 잊지 말기
-  const [keyword, setKeyword] = useState<string>("");
+  // const [keyword, setKeyword] = useState<string>("");
+  // [검색 5] 위 keyword state 한 줄 지우기 → 이제 검색어는 [검색 4] 에서 받은 keyword 를 그대로 씀
+  //    주의: 이름이 같은 keyword 라서 아래 searchFlavors(flavors, keyword) 는 안 고쳐도 됨
+  //    주의: setKeyword 를 쓰던 곳(아래 내 검색창 · [검색어 지우기])도 같이 정리해야 빨간 줄이 사라짐
   const [allergen, setAllergen] = useState<string>("");
   const [sortKey, setSortKey] = useState<SortKey>("latest");
   const [page, setPage] = useState<number>(1);
@@ -163,6 +171,7 @@ export default function FlavorList({ flavors }: FlavorListProps) {
   //    힌트: 위에서 만든 함수 3개를 앞 결과를 다음 함수에 넣는 식으로 이어 쓰기
   const searched = searchFlavors(flavors, keyword);
   const filtered = filterByAllergen(searched, allergen);
+  const lowSugared = filterLowSugar(filtered, onlyLowSugar);
   // [저당 3] 알레르기 필터 다음에 저당 필터 한 번 더 거르기
   //    힌트: const lowSugared = filterLowSugar(앞 결과, state 값);
   //    주의: 바로 아래 sortFlavors 에 넣는 것도 filtered → 새 이름으로 바꿔야 함!
@@ -171,7 +180,7 @@ export default function FlavorList({ flavors }: FlavorListProps) {
   // [카테고리 4] 카테고리 필터도 한 줄 끼워 넣기 (검색 바로 다음이 제일 자연스러움)
   //    순서 예: 검색 → 카테고리 → 알레르기 → 저당 → 정렬
   //    주의: 각 줄이 "바로 앞 줄 결과"를 받도록 이름을 이어 주기
-  const sorted = sortFlavors(filtered, sortKey);
+  const sorted = sortFlavors(lowSugared, sortKey);
   // 3. 페이지 계산하기
   //    전체 페이지 수 → Math.ceil(걸러 낸 개수 / PAGE_SIZE)
   //    지금 페이지에 보여 줄 것만 자르기 → slice(시작, 끝)
@@ -192,14 +201,15 @@ export default function FlavorList({ flavors }: FlavorListProps) {
           지금 고른 탭은 → 색을 다르게 (className 안에서 삼항연산자: category === value ? "진한색" : "연한색")
           주의: map 으로 만든 버튼에 key={value} 꼭 넣기
           (와이어프레임의 "추천 메뉴" 탭은 recommended_menus 표가 필요해서 나중에) */}
-      <input
+      {/* [검색 6] 아래 내 검색창 <input> 통째로 지우기 (위에 고정된 헤더 검색창을 씀) */}
+      {/* <input
         value={keyword}
         onChange={(e) => {
           setKeyword(e.target.value);
           setPage(1);
         }}
         placeholder="🍨 맛을 골라주세요 🍨"
-      />
+      /> */}
 
       {/* [알레르기 체크 3] 이 <select> 를 지우고 체크박스 여러 개로 바꾸기
           ALLERGENS.map() 으로 <label><input type="checkbox" /> 대두</label> 를 여러 개
@@ -226,6 +236,17 @@ export default function FlavorList({ flavors }: FlavorListProps) {
           </option>
         ))}
       </select>
+
+      {/* [정렬 5] 와이어프레임 3번 모양으로 필터 줄 꾸미기
+          한 줄에 왼쪽 = [저당만 보기] · 알레르기 빼기 체크박스들 / 오른쪽 = 「정렬」 글자 + select
+          ① 저당 체크박스 · 알레르기 체크박스들을 <div className="flex flex-wrap items-center gap-3"> 로 묶기 (왼쪽 덩어리)
+          ② 정렬 select 를 <label className="flex items-center gap-2 text-sm">정렬 <select ...></label> 로 감싸기 (오른쪽 덩어리)
+          ③ 두 덩어리를 바깥 <div className="flex flex-wrap items-center justify-between gap-3"> 로 감싸기
+             justify-between → 왼쪽 덩어리는 왼쪽 끝, 오른쪽 덩어리는 오른쪽 끝으로 벌어짐
+          ④ select 꾸미기: className="h-10 rounded-md border border-gray-300 bg-white px-3"
+          알레르기 박스: 체크박스들을 <fieldset className="flex items-center gap-3 rounded-md border border-gray-300 px-3 py-1.5"> 로 감싸고
+             맨 앞에 <span className="font-semibold">알레르기 빼기</span>
+          주의: 옵션 글자는 와이어프레임대로 → 최신순 · 이름순 · 칼로리 낮은 순 · 칼로리 높은 순 · 당류 낮은 순 (지금 4개 + [정렬 3]) */}
 
       {/* // 5. 화면 그리기 (return)
         //    ① 검색창 → <input value={검색어} onChange={(e) => ...e.target.value...} />
@@ -266,12 +287,18 @@ export default function FlavorList({ flavors }: FlavorListProps) {
           ① 큰 글씨: '{keyword}' 맛을 찾지 못했어요
           ② 작은 글씨: 맛 이름이나 원물로 다시 검색해 보세요
           ③ 버튼 2개
-             [검색어 지우기] → setKeyword("") + setPage(1)
+             [검색어 지우기] → 이제 state 가 아니라 주소에 검색어가 있음 → <Link href="/flavors">검색어 지우기</Link>
+                              (주소에서 ?q= 가 사라지면 검색어가 빈칸이 됨)
              [필터 초기화] → 알레르기 · 카테고리 · 저당 state 를 처음 값으로 + setPage(1)
           힌트: 여러 줄이라 <div className="flex flex-col items-center gap-3 py-16"> 로 감싸면 가운데 정렬
           [검색 3] 검색 결과 완료! 없는 이름("ㅋㅋㅋ")으로 검색해서 확인 */}
       {sorted.length === 0 ? (
-        <p>검색 결과가 없어요</p>
+        <Link
+          href="/flavors"
+          className="flex flex-col items-center gap-3 py-16"
+        >
+          검색어 지우기
+        </Link>
       ) : (
         // [카드 꾸미기 2] 카드를 한 줄에 3개씩 격자로 놓기
         //    힌트: <ul> 에 className 넣기. Tailwind 로 grid · grid-cols-3 · gap-5
@@ -371,18 +398,34 @@ export default function FlavorList({ flavors }: FlavorListProps) {
              힌트: className={num === page ? "진한색" : "연한색"}  (예: "bg-gray-700 text-white" / "border")
           ④ 버튼들을 가운데 나란히 → 바깥 <div className="flex justify-center gap-2 mt-8">
           [페이지 3] 페이지 버튼 완료! */}
-      {sorted.length > 0 && (
-        <div>
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
-            <button key={num} onClick={() => setPage(num)}>
-              {num}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+     {sorted.length > 0 && (
+  <div className="flex justify-center gap-3 mt-8">
+    <button
+      onClick={() => setPage(page - 1)}
+      disabled={page === 1}
+      className="border rounded-md border-gray-200 px-2 py-1 hover:bg-pink-300 disabled:opacity-40"
+    >
+      [이전]
+    </button>
+    {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
+      <button
+        key={num}
+        onClick={() => setPage(num)}
+        className={`border rounded-md border-gray-200 px-2 py-1 ${num === page ? "bg-gray-700 text-white" : "hover:bg-pink-300"}`}
+      >
+        {num}
+      </button>
+    ))}
+    <button
+      onClick={() => setPage(page + 1)}
+      disabled={page === totalPages}
+      className="border rounded-md border-gray-200 px-2 py-1 hover:bg-pink-300 disabled:opacity-40"
+    >
+      [다음]
+    </button>
+  </div>
+)}
+
 // 6. 결과가 0개인지에 따라 갈라지네
 //    0개면 → "검색 결과가 없어요" 문구 보여 주기
 //    있으면 → 잘라 둔 배열을 map()으로 카드 그리기
