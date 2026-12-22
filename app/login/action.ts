@@ -1,6 +1,7 @@
 // 로그인 서버 준비하기
 "use server"; // 이 파일의 함수를 서버에서 실행하기
 
+import { redirect } from "next/navigation"; // 로그아웃 후 로그인 페이지로 이동하기
 import { pool } from "@/lib/db"; // db에서 가입한 회원을 찾을게
 import bcrypt from "bcryptjs"; // 입력한 비밀번호와 저장된 해시를 비교할게
 import { getSession } from "@/lib/session"; // 로그인 세션을 불러오는 공통 함수 가져오기
@@ -63,4 +64,14 @@ export async function login(formData: FormData) {
     success: true,
     message: "로그인에 성공했습니다.",
   };
-} // 로그인 함수 끝
+} //로그인 함수 끝
+
+// 로그아웃 처리하기
+export async function logOut() {
+  // 현재 로그인 세션 가져오기
+  const session = await getSession();
+  // 로그인 세션 삭제하기
+  session.destroy();
+  // 로그인 페이지로 이동하기
+  redirect("/login");
+} // 로그아웃 함수 끝
