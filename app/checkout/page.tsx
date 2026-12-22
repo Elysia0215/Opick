@@ -9,7 +9,7 @@ export default async function CheckoutPage({
 }: {
   searchParams: Promise<{ item?: string | string[] }>;
 }) {
-  await requireOrderUser();
+  const { member_id: memberId } = await requireOrderUser();
 
   // 저장된 ID를 이름과 가격으로 바꾸려고 메뉴 전체를 서버에서 읽는다
   const catalog = await getOrderCatalog();
@@ -20,7 +20,7 @@ export default async function CheckoutPage({
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-10">
       <h1 className="text-2xl font-bold">주문서·결제</h1>
-      <CheckoutPreview catalog={catalog} selectedKeys={selectedKeys} />
+      <CheckoutPreview key={memberId} memberId={memberId} catalog={catalog} selectedKeys={selectedKeys} />
     </main>
   );
 }

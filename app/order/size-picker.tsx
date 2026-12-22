@@ -69,7 +69,7 @@ export default function SizePicker({
     const flavorIds = selectedSize.id === initialSize?.id
       ? savedFlavorIds.filter((id) => Number.isSafeInteger(id) && id > 0).slice(0, selectedSize.flavorCount)
       : [];
-    const query = makeOrderQuery(selectedSize.id, containerId, flavorIds);
+    const query = makeOrderQuery(selectedSize.id, containerId, flavorIds, initialSelection);
     router.push(`/order/flavors?${query}`);
   }
 

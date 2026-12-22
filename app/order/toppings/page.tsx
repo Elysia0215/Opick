@@ -18,11 +18,12 @@ type ToppingsPageProps = {
 export default async function ToppingsPage({
   searchParams,
 }: ToppingsPageProps) {
-  await requireOrderUser();
+  const { member_id: memberId } = await requireOrderUser();
 
   // 토핑까지 들어 있는 메뉴 전체를 DB에서 읽는다
   const catalog = await getOrderCatalog();
-  const selection = readOrderSelection(await searchParams, catalog);
+  const draft = await searchParams;
+  const selection = readOrderSelection(draft, catalog);
 
   // 주소가 잘못됐으면 처음 단계로 돌려보낸다
   if (!selection) {
@@ -32,7 +33,7 @@ export default async function ToppingsPage({
   const { size, container, flavors } = selection;
   // 이전 버튼에 쓸 주소를 만들려고 고른 맛을 ID만 다시 모은다
   const flavorIds = flavors.map((flavor) => flavor.id);
-  const query = makeOrderQuery(size.id, container?.id ?? null, flavorIds);
+  const query = makeOrderQuery(size.id, container?.id ?? null, flavorIds, draft);
   // 이전으로 돌아갈 주소에도 맛 ID를 넣어 두면 먼저 고른 순서까지 살아 있다
   const previousHref = `/order/flavors?${query}`;
 
@@ -40,6 +41,12 @@ export default async function ToppingsPage({
   if (flavors.length !== size.flavorCount) {
     redirect(previousHref);
   }
+
+  // 주소에 담긴 토핑 중 지금도 고를 수 있는 것만 처음 선택으로 넣는다
+  const requestedToppingIds = new Set([draft.toppingId ?? []].flat());
+  const initialToppingIds = catalog.toppings
+    .filter((topping) => requestedToppingIds.has(String(topping.id)))
+    .map((topping) => topping.id);
 
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-10">
@@ -58,10 +65,11 @@ export default async function ToppingsPage({
       </ol>
 
       {/* 확인이 끝난 조합과 판매 중인 토핑과 이전 주소를 넘긴다 */}
-      <ToppingPicker
+      <ToppingPicker key={memberId} memberId={memberId}
         selection={selection}
         toppings={catalog.toppings}
-        previousHref={previousHref}
+        initialToppingIds={initialToppingIds}
+        editKey={typeof draft.editKey === "string" ? draft.editKey : undefined}
       />
     </main>
   );

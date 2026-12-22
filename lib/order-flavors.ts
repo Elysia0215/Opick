@@ -5,7 +5,7 @@ import { getFlavorCatalog } from "@/lib/flavor-catalog";
 import type { FlavorDetails } from "@/features/order/order-options";
 
 export async function getOrderFlavors(): Promise<FlavorDetails[]> {
-  // 전체 메뉴와 같은 DB를 읽고 판매 중인 115g 기준 맛만 받는다
+  // 전체 메뉴와 같은 DB를 읽고 판매 중인 맛과 품절 맛을 115g 기준으로 받는다
   const rows = await getFlavorCatalog("order");
 
   // DB 이름을 주문하기 카드와 팝업에서 쓰는 이름으로 맞춰 준다
@@ -15,6 +15,7 @@ export async function getOrderFlavors(): Promise<FlavorDetails[]> {
     nameEn: row.name_en.trim() || null,
     imageUrl: row.image_url.trim() || null,
     category: row.category,
+    isSoldOut: row.flavor_status === "sold_out",
     nutrition: {
       calories: row.calories,
       sugar: row.sugar_g,
