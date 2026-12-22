@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <aside className="w-56 shrink-0 border-r bg-surface p-5">
         <p className="mb-4 font-bold text-primary">[⚙️OPICK 관리자]</p>
         {/* 페이지안 네비게이터 */}
-        <nav className="=flex felx-col gab-1">
+        <nav className="flex felx-col gab-1">
           {/* map -> 배열 하나씩 꺼내서 화면으로 바꾸기 */}
           {/* 소괄호는 자동으로 돌려주고() 중괄호는 {} 돌려주라는 말 없어서 버려짐(return)-> 화면에 아무것도 안나옴 */}
           {MENUS.map((menu) => (
