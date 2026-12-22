@@ -38,6 +38,8 @@ export default function LoginPage() {
       // 로그인에 성공하면 메인 페이지로 이동
       if (result.success) {
         router.push("/");
+        // 로그인 상태를 반영하도록 서버 화면 갱신
+        router.refresh();
       }
     } catch {
       // 서버 요청 중 오류가 발생하면 실행

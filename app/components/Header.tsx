@@ -1,9 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
+import { logOut } from "@/app/login/action";
 
-export default function Header() {
+// 로그인한 회원 정보를 가져오는 공통 함수
+import { getCurrentUser } from "@/lib/auth";
+
+export default async function Header() {
+  // 현재 로그인한 회원 정보 조회하기
+  const user = await getCurrentUser();
   return (
-    <header className="sticky top-0 z-50 flex items-center justify-between bg-white px-10 py-5 shadow-sm">
+    <header className="sticky top-0 z-50 flex items-center bg-white px-10 py-5 shadow-sm">
       {/*로고 클릭 시 메인 페이지로 이동*/}
       <Link href="/" className="flex items-center gap-2">
         {/*아이스크림 로고 이미지*/}
@@ -18,14 +24,14 @@ export default function Header() {
       </Link>
 
       {/* 가운데 메뉴 */}
-      <nav className="flex gap-8 font-semibold">
+      <nav className="flex gap-8 font-semibold ml-12">
         <Link href="/flavors">전체 메뉴</Link>
         <Link href="/recommend">추천 메뉴</Link>
         <Link href="/order">주문하기</Link>
       </nav>
 
       {/* 오른쪽 메뉴 */}
-      <div className="flex items-center gap-5">
+      <div className="flex items-center gap-5 ml-auto">
         <form action="/search">
           <input
             type="search"
@@ -36,7 +42,28 @@ export default function Header() {
         </form>
 
         <Link href="/cart">장바구니</Link>
-        <Link href="/login">로그인</Link>
+        {/*로그인 상태에 따라 메뉴 변경하기*/}
+        {user ? (
+          // 로그인한 경우 회원이름 표시
+          <>
+            {/*회원 이름 클릭 시 마이페이지로 이동*/}
+            <Link href="/mypage" className="font-semibold hover:text-primary">
+              {user.member_name}님
+            </Link>
+            {/*로그아웃 버튼 클릭 시 서버 액션 실행*/}
+            <form action={logOut}>
+              <button
+                type="submit"
+                className="cursor-pointer hover:text-primary"
+              >
+                로그아웃
+              </button>
+            </form>
+          </>
+        ) : (
+          // 로그인하지 않은 경우 로그인 버튼 표시
+          <Link href="/login">로그인</Link>
+        )}
       </div>
     </header>
   );
