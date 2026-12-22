@@ -11,13 +11,13 @@ import {
 } from "@/features/flavors/flavor-filters";
 import type { Flavor, SortKey } from "@/types/flavor";
 import { useState } from "react";
+import Link from "next/link";
 
-const PAGE_SIZE = 8; // 한 페이지에 보여 줄 맛 개수
-// [페이지 1] 와이어프레임 3번: 한 줄 3개 × 3줄 = 한 페이지 9개
-//    힌트: 8 을 9 로 바꾸기 (8 이면 마지막 줄에 카드가 2개만 남아서 비어 보임)
+const PAGE_SIZE = 9; // 한 페이지에 보여 줄 맛 개수 (와이어프레임 3번: 한 줄 3개 × 3줄)
 
 type FlavorListProps = {
   flavors: Flavor[];
+  keyword: string; // 헤더 검색창 검색어 (page.tsx 가 주소의 ?q= 에서 꺼내 줌)
 };
 
 // 정렬: 고른 기준대로 순서 바꾸기
@@ -30,8 +30,7 @@ const sortFlavors = (flavors: Flavor[], sortKey: SortKey): Flavor[] => {
   //    "name" 이면 → 이름 가나다순 (힌트: a.name.localeCompare(b.name))
   //    "calories-asc" 면 → 칼로리 낮은 순 (a - b)
   //    "calories-desc" 면 → 칼로리 높은 순 (b - a)
-  // [정렬 2] "sugar-asc" 면 → 당류(sugar_g) 낮은 순 (a - b)
-  //    힌트: 아래 "calories-asc" 줄을 복사해서 이름만 바꾸기
+  //    "sugar-asc" 면 → 당류 낮은 순 (a - b)
   switch (sortKey) {
     case "latest":
       return copiedFlavor.sort((a, b) => b.release_order - a.release_order);
@@ -43,14 +42,16 @@ const sortFlavors = (flavors: Flavor[], sortKey: SortKey): Flavor[] => {
       return copiedFlavor.sort((a, b) => a.calories - b.calories);
     case "calories-desc":
       return copiedFlavor.sort((a, b) => b.calories - a.calories);
+    case "sugar-asc":
+      return copiedFlavor.sort((a, b) => a.sugar_g - b.sugar_g);
   }
   // 3. 정렬된 복사본 return
   return copiedFlavor;
   // 4. sortFlavors 완료!
 };
 
-export default function FlavorList({ flavors }: FlavorListProps) {
-  const [keyword, setKeyword] = useState("");
+export default function FlavorList({ flavors, keyword }: FlavorListProps) {
+  // 검색어는 state 가 아니라 props 로 받음 (헤더 검색창 → 주소 ?q= → page.tsx → 여기)
   const [allergen, setAllergen] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("latest");
   const [page, setPage] = useState(1);
@@ -110,16 +111,6 @@ export default function FlavorList({ flavors }: FlavorListProps) {
         ))}
       </div>
 
-      <input
-        aria-label="맛 검색"
-        value={keyword}
-        onChange={(e) => {
-          setKeyword(e.target.value);
-          setPage(1);
-        }}
-        placeholder="🍨 맛을 골라주세요 🍨"
-      />
-
       {/* [알레르기 체크 3] 이 <select> 를 지우고 체크박스 여러 개로 바꾸기
           ALLERGENS.map() 으로 <label><input type="checkbox" /> 대두</label> 를 여러 개
           checked={allergens.includes(base)}   ← 배열에 들어 있으면 체크된 상태
@@ -147,12 +138,9 @@ export default function FlavorList({ flavors }: FlavorListProps) {
         ))}
       </select>
 
-      {/* // 5. 화면 그리기 (return)
-        //    ① 검색창 → <input value={검색어} onChange={(e) => ...e.target.value...} />
-        //       placeholder 는 "맛 이름이나 원물로 검색" 처럼
-        //    ② 알레르기 필터 → <select> + ALLERGENS.map()으로 <option> 만들기, 맨 앞에 "전체" 옵션(value="")
-        //    ③ 정렬 → <select> + 옵션 4개 (최신순 · 이름순 · 칼로리 낮은순 · 칼로리 높은순)
-        //       힌트: e.target.value 는 string 이라 as SortKey 붙여 주기 */}
+      {/* [정렬 5] 와이어프레임 3번 모양으로 필터 줄 꾸미기 (마지막에)
+          한 줄에 왼쪽 = 저당 · 고단백 체크박스 · 알레르기 / 오른쪽 = 「정렬」 글자 + select
+          바깥 <div className="flex flex-wrap items-center justify-between gap-3"> 로 두 덩어리를 감싸기 */}
 
       <select
         value={sortKey}
@@ -165,8 +153,7 @@ export default function FlavorList({ flavors }: FlavorListProps) {
         <option value="name">이름순</option>
         <option value="calories-asc">칼로리 낮은 순</option>
         <option value="calories-desc">칼로리 높은 순</option>
-        {/* [정렬 3] 옵션 하나 더: value 는 "sugar-asc", 글자는 "당류 낮은 순"
-            [정렬 4] 당류순 정렬 완료! */}
+        <option value="sugar-asc">당류 낮은 순</option>
       </select>
 
       <div className="my-3 flex flex-wrap gap-3">
@@ -204,12 +191,15 @@ export default function FlavorList({ flavors }: FlavorListProps) {
           ① 큰 글씨: '{keyword}' 맛을 찾지 못했어요
           ② 작은 글씨: 맛 이름이나 원물로 다시 검색해 보세요
           ③ 버튼 2개
-             [검색어 지우기] → setKeyword("") + setPage(1)
-             [필터 초기화] → 알레르기 · 카테고리 · 저당 state 를 처음 값으로 + setPage(1)
-          힌트: 여러 줄이라 <div className="flex flex-col items-center gap-3 py-16"> 로 감싸면 가운데 정렬
-          [검색 3] 검색 결과 완료! 없는 이름("ㅋㅋㅋ")으로 검색해서 확인 */}
+             [검색어 지우기] → 완료 (아래 Link)
+             [필터 초기화] → 알레르기 · 카테고리 · 저당 · 고단백 state 를 처음 값으로 + setPage(1)
+          [검색 3] 검색 결과 완료! 없는 이름(/flavors?q=ㅋㅋㅋ)으로 확인 */}
       {sorted.length === 0 ? (
-        <p>검색 결과가 없어요</p>
+        <div className="flex flex-col items-center gap-3 py-16">
+          <Link href="/flavors" className="rounded-md border px-4 py-2">
+            검색어 지우기
+          </Link>
+        </div>
       ) : (
         // [카드 꾸미기 2] 카드를 한 줄에 3개씩 격자로 놓기
         //    힌트: <ul> 에 className 넣기. Tailwind 로 grid · grid-cols-3 · gap-5
@@ -298,24 +288,32 @@ export default function FlavorList({ flavors }: FlavorListProps) {
         </ul>
       )}
 
-      {/* [페이지 2] 페이지 버튼 바꾸기 (와이어프레임 3번: [이전] 1 2 3 [다음])
-          ① 숫자 버튼들 맨 앞에 [이전] 버튼
-             누르면 → setPage(page - 1)
-             1페이지면 → 못 누르게 disabled={page === 1}
-          ② 맨 뒤에 [다음] 버튼
-             누르면 → setPage(page + 1)
-             마지막 페이지면 → disabled={page === totalPages}
-          ③ 지금 페이지 숫자는 색을 다르게
-             힌트: className={num === page ? "진한색" : "연한색"}  (예: "bg-gray-700 text-white" / "border")
-          ④ 버튼들을 가운데 나란히 → 바깥 <div className="flex justify-center gap-2 mt-8">
-          [페이지 3] 페이지 버튼 완료! */}
+      {/* 페이지 버튼: [이전] 1 2 3 [다음] (와이어프레임 3번) */}
       {sorted.length > 0 && (
-        <div>
+        <div className="flex justify-center gap-3 mt-8">
+          <button
+            onClick={() => setPage(page - 1)}
+            disabled={page === 1}
+            className="border rounded-md border-gray-200 px-2 py-1 hover:bg-pink-300 disabled:opacity-40"
+          >
+            [이전]
+          </button>
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
-            <button key={num} onClick={() => setPage(num)}>
+            <button
+              key={num}
+              onClick={() => setPage(num)}
+              className={`border rounded-md border-gray-200 px-2 py-1 ${num === page ? "bg-gray-700 text-white" : "hover:bg-pink-300"}`}
+            >
               {num}
             </button>
           ))}
+          <button
+            onClick={() => setPage(page + 1)}
+            disabled={page === totalPages}
+            className="border rounded-md border-gray-200 px-2 py-1 hover:bg-pink-300 disabled:opacity-40"
+          >
+            [다음]
+          </button>
         </div>
       )}
     </div>

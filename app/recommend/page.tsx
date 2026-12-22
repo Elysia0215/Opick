@@ -32,7 +32,8 @@ export default async function RecommendPage() {
 
   // 3. 가격 = 사이즈 가격 + 용기 추가금
   //    힌트: s.price + (c.extra_price ?? 0)   ← 용기가 없으면 0
-  //    합계 kcal · 당류: 🫐 동현님 합산 함수를 가져다 씀 (4-1 과 같음) → 함수가 생기기 전엔 "000kcal" 그대로 둬도 됨
+  //    합계 kcal · 당류: 맛 3개 값을 더하기 (4-1 상세 4번과 같은 방법 → 4-1 을 먼저 만들고 가져다 쓰기)
+  //       방법 ① 쓰면 맛 줄에 f.calories · f.sugar_g 도 같이 가져와야 함
 
   // 4. 화면 그리기 (return)
   //    <h1>추천 메뉴</h1> + 회색 한 줄 설명
