@@ -3,6 +3,9 @@
 // - 판매중 · 품절 · 숨김
 // → 이 파일은 그중 1단계 "목록"만. 검색은 2단계, 판매 상태 바꾸기는 3단계
 
+//추가
+import Link from "next/link"; // link 연결, 새로고침 없이 이동하는 링크
+
 import { pool } from "@/lib/db"; //DB연결 묶음
 import { requireAdmin } from "@/lib/admin"; // 어드민 권한있는 유저 정보 돌려줌
 import { FLAVOR_STATUS } from "@/lib/flavor-status"; // 판매상태 한글글자 + 배지색
@@ -22,6 +25,8 @@ type FlavorRow = Pick<
   | "flavor_status"
   | "is_monthly"
 >;
+
+// 한 t PAGE_SIZE = 10;
 
 export default async function AdminFlavorsPage() {
   // 관리자 페이지는 무조건 권한 확인, !일시 다른 화면으로
