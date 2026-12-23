@@ -62,10 +62,12 @@ export default async function FlavorDetailPage({
         <p className="text-sm text-gray-400">{flavor.name_en}</p>
         <p className="text-gray-700">{flavor.description}</p>
 
-        <div>
-          <div>
-            <span></span>
-            <span></span>
+        <div className="flex max-w-xl flex-col gap-1 rounded-2xl border border-pink-300 p-5">
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm text-gray-500">가격(싱글레귤러)</span>
+            <span className="text-2xl font-bold">
+              {startPrice.toLocaleString()}원부터
+            </span>
           </div>
           {isSoldOut ? (
             <button
@@ -76,7 +78,12 @@ export default async function FlavorDetailPage({
               품절이라 주문할 수 없어요
             </button>
           ) : (
-            <Link href={`${flavor.flavor_id}`}>이 맛으로 주문하기</Link>
+            <Link
+              href={`/order?flavorId=${flavor.flavor_id}`}
+              className="rounded-lg bg-gray-300 py-3 text-center font-semibold text-white hover:bg-pink-600"
+            >
+              이 맛으로 주문하기
+            </Link>
           )}
         </div>
       </div>
