@@ -3,7 +3,6 @@
 // 관리자일때 기존 헤더 안보임
 
 import { usePathname } from "next/navigation"; // 주소관련기능
-import { Children } from "react";
 
 export default function HideOnAdmin({
   children,

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation"; //열려있는 주소를 글자로 알려주는 함수
-import { text } from "stream/consumers";
 
 //관리자 화면만 파란테마
 //layout.tsx는 서버에서 도는 파일 -> 권한검사 ->db읽음
@@ -14,13 +13,13 @@ import { text } from "stream/consumers";
 // 메뉴를 눌러 주소가 바뀌면 이 파일이 다시 그려지면서 새 주소가 들어옴 → 파란 표시도 옮겨 감
 
 const MENUS = [
-  { href: "/admin", label: "대시보드" },
-  { href: "/admin/flavors", label: "맛 관리" },
-  { href: "/admin/sizes", label: "사이즈·용기 관리", ready: false }, // 유석
-  { href: "/admin/toppings", label: "토핑 관리", ready: false }, // 동현
-  { href: "/admin/badges", label: "배지 기준", ready: false }, // 채연
-  { href: "/admin/recommend", label: "추천 메뉴 관리", ready: false }, // 채연
-  { href: "/admin/orders", label: "주문 관리", ready: false }, // 동현
+  { href: "/admin", label: "대시보드", ready: true }, // 채연
+  { href: "/admin/flavors", label: "맛 관리", ready: true }, // 채연
+  { href: "/admin/sizes", label: "사이즈·용기 관리", ready: true }, // 유석
+  { href: "/admin/toppings", label: "토핑 관리", ready: true }, // 동현
+  { href: "/admin/badges", label: "배지 기준", ready: true }, // 채연
+  { href: "/admin/recommend", label: "추천 메뉴 관리", ready: true }, // 채연
+  { href: "/admin/orders", label: "주문 관리", ready: true }, // 동현
   { href: "/admin/members", label: "회원 관리", ready: true }, // 현정
 ];
 
@@ -29,7 +28,7 @@ export default function AdminMenu() {
 
   return (
     // aria-label = 화면을 읽어 주는 프로그램에 알려 줄 이름, flex-col = 세로로 쌓기
-    <nav aria-label="관리자 메뉴" className="flex flex-col gab-1">
+    <nav aria-label="관리자 메뉴" className="flex flex-col gap-1">
       {MENUS.map((menu) =>
         menu.ready ? (
           // a)준비된 화면만 누를수 있는 링크

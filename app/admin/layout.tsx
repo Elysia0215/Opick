@@ -6,11 +6,7 @@ import { requireAdmin } from "@/lib/admin";
 import { logOut } from "../login/action";
 import AdminMenu from "./AdminMenu";
 
-//관리자_왼쪽 메뉴 목록
-const MENUS = [
-  { href: "/admin", label: "대시보드" },
-  { href: "/admin/flavors", label: "맛 관리" },
-];
+// AdminMenu에서 메뉴목록 불러옴
 
 // export default -> 파일 대표 내보내기
 // props.에서 칠드런만 꺼내기. 열린페이지 내용, page.tsx
@@ -28,7 +24,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         </div>
 
         {/* 오른쪽 묶음 */}
-        <div className="flex itms-center gap-3">
+        <div className="flex items-center gap-3">
           <span className="text-sm font-semibold">{admin.member_name}님</span>
           <Link href="/" className="admin-btn admin-btn-small">
             사이트로
@@ -44,7 +40,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
 
       {/* 헤더아래 */}
       <div className="flex flex-1">
-        <aside className="w-56 shrink-0 border-gray-200 bg-white p-3">
+        <aside className="w-56 shrink-0 border-r border-gray-200 bg-white p-3">
           <AdminMenu />
         </aside>
 
