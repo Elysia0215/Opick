@@ -76,9 +76,9 @@ export type OrderSelection = {
   flavors: FlavorOption[];
 };
 
-// 맛 고르기와 장바구니에서 같은 당류 목표를 보여 주려고 50g을 같이 쓴다
+// 마이페이지에 당류 목표를 저장하지 않았으면 기본값 50g을 쓴다
 // 저당만 보기는 DB 배지 기준으로 맛 하나를 거르니까 게이지 목표와 따로 둔다
-export const SUGAR_GAUGE_LIMIT_G = 50;
+export const DEFAULT_SUGAR_GOAL_G = 50;
 
 // 영양 정보를 화면에 그릴 때 순서와 이름과 단위를 정해 둔 목록
 // key는 Nutrition 안의 이름  digits는 소수점 몇 자리까지 보여 줄지
