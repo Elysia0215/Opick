@@ -32,13 +32,40 @@ export default async function Header() {
 
       {/* 오른쪽 메뉴 */}
       <div className="flex items-center gap-5 ml-auto">
-        <form action="/flavors">
+        {/* 관리자(role이 admin)일 때만 [관리자] 버튼 표시 */}
+        {user?.role === "admin" && (
+          <Link
+            href="/admin"
+            className="flex h-11 items-center rounded-full border border-gray-300 bg-white px-5 text-sm font-semibold hover:bg-gray-100"
+          >
+            관리자
+          </Link>
+        )}
+
+        {/* 검색창 */}
+        <form
+          action="/flavors"
+          method="get"
+          className="flex items-center gap-1 rounded-full
+    border border-pink-200 bg-white p-1"
+        >
           <input
             type="search"
             name="q"
-            placeholder="맛 검색"
-            className="border rounded-full px-4 py-2"
+            placeholder="맛 이름 · #해시태그"
+            aria-label="맛 검색 또는 해시태그 검색"
+            className="w-44 bg-transparent px-3 py-2
+      text-sm outline-none"
           />
+
+          <button
+            type="submit"
+            className="shrink-0 rounded-full bg-primary
+      px-5 py-2 text-sm font-semibold
+      text-white whitespace-nowrap"
+          >
+            검색
+          </button>
         </form>
 
         <Link href="/cart">장바구니</Link>
@@ -46,13 +73,6 @@ export default async function Header() {
         {user ? (
           // 로그인한 경우 회원이름 표시
           <>
-            {/* 관리자(role이 admin)일 때만 [관리자] 버튼 표시 */}
-            {user.role === "admin" && (
-              <Link href="/admin" className="font-semibold hover:text-primary">
-                관리자
-              </Link>
-            )}
-
             {/*회원 이름 클릭 시 마이페이지로 이동*/}
             <Link href="/mypage" className="font-semibold hover:text-primary">
               {user.member_name}님
