@@ -120,7 +120,7 @@ export default function ToppingPicker({
   return (
     <div className="mt-8 grid gap-6 md:grid-cols-3">
       <section className="md:col-span-2">
-        <h2 className="text-lg font-semibold">토핑</h2>
+        <h2 className="text-xl font-bold">토핑</h2>
 
         {/* 판매 중인 토핑이 없으면 안내 문구만 보여 주고 있으면 토핑 카드를 그린다 */}
         {toppings.length === 0 ? (
@@ -128,7 +128,7 @@ export default function ToppingPicker({
             지금 고를 수 있는 토핑이 없어요. 토핑 없이 담을 수 있어요.
           </p>
         ) : (
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {toppings.map((topping) => (
               <button
                 key={topping.id}
@@ -136,12 +136,14 @@ export default function ToppingPicker({
                 onClick={() => handleToggleTopping(topping.id)}
                 // 고른 토핑이면 aria-pressed가 true가 되고 배경색이 바뀐다
                 aria-pressed={toppingIds.includes(topping.id)}
-                className="rounded-lg border p-4 text-left aria-pressed:bg-zinc-200"
+                className="cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 text-left text-zinc-900 shadow-sm transition hover:-translate-y-1 hover:border-pink-300 hover:shadow-lg aria-pressed:border-pink-500 aria-pressed:bg-pink-50"
               >
-                <span className="block font-semibold">{topping.name}</span>
-                <span className="mt-1 block text-sm">
-                  +{won.format(topping.price)}원 · {topping.nutrition.calories}
-                  kcal
+                <span className="block font-bold text-pink-600">{topping.name}</span>
+                <span className="mt-1 block text-sm text-zinc-600">
+                  {topping.nutrition.calories} kcal
+                </span>
+                <span className="mt-2 block text-sm font-semibold">
+                  +{won.format(topping.price)}원
                 </span>
               </button>
             ))}
@@ -153,15 +155,15 @@ export default function ToppingPicker({
           type="button"
           onClick={() => setToppingIds([])}
           aria-pressed={toppingIds.length === 0}
-          className="mt-4 rounded-lg border px-4 py-2 aria-pressed:bg-zinc-200"
+          className="mt-4 cursor-pointer rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold hover:border-pink-300 aria-pressed:border-pink-500 aria-pressed:bg-pink-50 aria-pressed:text-pink-700"
         >
           토핑 없이
         </button>
       </section>
 
       {/* 오른쪽 내 주문 칸  고른 맛과 토핑과 토핑까지 더한 합계를 보여 준다 */}
-      <aside className="rounded-lg border p-4">
-        <h2 className="font-semibold">내 주문</h2>
+      <aside className="h-fit rounded-xl border p-5">
+        <h2 className="text-lg font-bold">내 주문</h2>
         <p className="mt-3">
           {size.name} · {container?.name ?? "용기 선택 없음"}
         </p>
@@ -208,17 +210,17 @@ export default function ToppingPicker({
         </div>
         <Link
           href={`/order/flavors?${previousQuery}`}
-          className="inline-block w-full rounded-lg border px-4 py-2 text-center"
+          className="mt-4 block w-full rounded-lg border py-3 text-center text-sm font-semibold"
         >
           뒤로가기
         </Link>
 
-        <div className="mt-4">
+        <div className="mt-2">
           <button
             type="button"
             onClick={handleAddToCart}
             disabled={adding}
-            className="w-full rounded-lg bg-zinc-900 px-4 py-2 font-semibold
+            className="w-full rounded-lg bg-zinc-900 px-4 py-3 font-semibold
               text-white hover:bg-zinc-800 disabled:opacity-50"
           >
             {/* 담는 중에는 버튼 글자를 바꿔서 눌렸다는 걸 알려 준다 */}

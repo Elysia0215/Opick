@@ -23,6 +23,10 @@ const sizeGroups = [
 // 화면에서는 won format(가격) 모양으로 쓴다
 const won = new Intl.NumberFormat("ko-KR");
 
+// 사이즈랑 용기에서 고른 카드는 같은 분홍색 테두리로 보여 준다
+const optionCardClass =
+  "cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 text-left text-zinc-900 shadow-sm transition hover:-translate-y-1 hover:border-pink-300 hover:shadow-lg aria-pressed:border-pink-500 aria-pressed:bg-pink-50";
+
 // page.tsx에서 펼쳐서 넘긴 sizes랑 containers를 받는다
 export default function SizePicker({
   sizes,
@@ -90,7 +94,7 @@ export default function SizePicker({
       </ol>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">사이즈</h2>
+        <h2 className="text-xl font-bold">사이즈</h2>
 
         {/* DB에 판매 중인 사이즈가 하나도 없을 때만 안내 문구를 보여 준다 */}
         {sizes.length === 0 && (
@@ -100,7 +104,7 @@ export default function SizePicker({
         {sizeGroups.map((group) => (
           <div key={group.kind} className="mt-4">
             <h3 className="font-medium">{group.label}</h3>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {/* 콘·컵이랑 핸드팩은 각각 자기 그룹에 속한 카드만 보여 준다 */}
               {sizes
                 .filter((size) => size.kind === group.kind)
@@ -111,13 +115,13 @@ export default function SizePicker({
                     onClick={() => handleSelectSize(size)}
                     // 지금 고른 카드면 aria-pressed가 true가 되고 배경색이 바뀐다
                     aria-pressed={selectedSize?.id === size.id}
-                    className="rounded-lg border px-4 py-2 text-left aria-pressed:bg-zinc-200"
+                    className={optionCardClass}
                   >
-                    <span className="block font-semibold">{size.name}</span>
-                    <span className="block text-sm">
+                    <span className="block break-keep font-bold text-pink-600">{size.name}</span>
+                    <span className="mt-1 block text-sm text-zinc-600">
                       맛 {size.flavorCount}칸 · {size.weightG}g
                     </span>
-                    <span className="block text-sm">{won.format(size.price)}원</span>
+                    <span className="mt-2 block text-sm font-semibold">{won.format(size.price)}원</span>
                   </button>
                 ))}
             </div>
@@ -128,23 +132,25 @@ export default function SizePicker({
       {/* 콘·컵 사이즈를 골랐을 때만 용기 고르는 칸이 나온다 */}
       {selectedSize?.kind === "cup-cone" && (
         <section className="mt-8">
-          <h2 className="text-lg font-semibold">용기</h2>
+          <h2 className="text-xl font-bold">용기</h2>
           {containers.length === 0 && (
             <p className="mt-2">현재 고를 수 있는 용기가 없어요.</p>
           )}
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {containers.map((container) => (
               <button
                 key={container.id}
                 type="button"
                 onClick={() => setContainerId(container.id)}
                 aria-pressed={containerId === container.id}
-                className="rounded-lg border px-4 py-2 aria-pressed:bg-zinc-200"
+                className={optionCardClass}
               >
-                {container.name}
-                {/* 추가금이 있는 용기만 이름 뒤에 +금액을 붙인다 */}
-                {container.extraPrice > 0 &&
-                  ` +${won.format(container.extraPrice)}원`}
+                <span className="block break-keep font-bold text-pink-600">{container.name}</span>
+                <span className="mt-2 block text-sm">
+                  {container.extraPrice > 0
+                    ? `+${won.format(container.extraPrice)}원`
+                    : "추가금 없음"}
+                </span>
               </button>
             ))}
           </div>
@@ -157,7 +163,7 @@ export default function SizePicker({
           onClick={handleNext}
           // canContinue가 false면 버튼이 흐려지고 눌리지 않는다
           disabled={!canContinue}
-          className="rounded-lg bg-zinc-900 px-4 py-2 text-white disabled:opacity-40"
+          className="w-full rounded-lg bg-zinc-900 px-6 py-3 font-semibold text-white disabled:opacity-40 sm:w-auto"
         >
           다음
         </button>
