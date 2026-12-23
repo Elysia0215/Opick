@@ -18,8 +18,8 @@ export default async function FlavorsPage({
 
   // 3. 화면은 FlavorList 가 그림 (key: 검색어가 바뀌면 1페이지부터 다시)
   return (
-    <main>
-      <h1>전체 메뉴</h1>
+    <main className="mx-auto w-full max-w-6xl px-6 py-10">
+      <h1 className="mb-6 text-3xl font-bold">전체 메뉴</h1>
       <FlavorList flavors={flavors} keyword={q ?? ""} key={q ?? ""} />
     </main>
   );

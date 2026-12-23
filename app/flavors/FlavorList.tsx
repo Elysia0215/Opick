@@ -87,7 +87,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
       <div
         role="group"
         aria-label="맛 분류"
-        className="mb-3 flex flex-wrap gap-2"
+        className="mb-3 ml-2 flex flex-wrap gap-2"
       >
         {FLAVOR_CATEGORIES.map(({ id, label }) => (
           <button
@@ -105,45 +105,54 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
         ))}
       </div>
 
-      {/* 알레르기 빼기 (체크박스로 바꾸려면 동현님과 먼저 상의) */}
-      <select
-        aria-label="제외할 알레르기"
-        value={allergen}
-        onChange={(e) => {
-          setAllergen(e.target.value);
-          setPage(1);
-        }}
-      >
-        <option value="">제외 안 함</option>
-        {/* 우유는 모든 맛에 있어서 뺌 */}
-        {ALLERGENS.filter((a) => a !== "우유").map((base) => (
-          <option key={base} value={base}>
-            {base}
-          </option>
-        ))}
-      </select>
+      {/* 알레르기 빼기 · 정렬 (한 줄) */}
+      <div className="ml-2 flex flex-wrap items-center gap-4">
+        <label className="inline-flex items-center gap-2 text-sm">
+          제외
+          <select
+            className="rounded-lg border px-2 py-1"
+            aria-label="제외할 알레르기"
+            value={allergen}
+            onChange={(e) => {
+              setAllergen(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">제외 안 함</option>
+            {/* 우유는 모든 맛에 있어서 뺌 */}
+            {ALLERGENS.filter((a) => a !== "우유").map((base) => (
+              <option key={base} value={base}>
+                {base}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      {/* 정렬 (할 일: 와이어프레임처럼 필터와 한 줄로) */}
-      <select
-        aria-label="정렬"
-        value={sortKey}
-        onChange={(s) => {
-          setSortKey(s.target.value as SortKey);
-          setPage(1);
-        }}
-      >
-        <option value="latest">최신순</option>
-        <option value="name">이름순</option>
-        <option value="calories-asc">칼로리 낮은 순</option>
-        <option value="calories-desc">칼로리 높은 순</option>
-        <option value="sugar-asc">당류 낮은 순</option>
-      </select>
+        <label className="inline-flex items-center gap-2 text-sm">
+          정렬
+          <select
+            className="rounded-lg border px-2 py-1"
+            aria-label="정렬"
+            value={sortKey}
+            onChange={(s) => {
+              setSortKey(s.target.value as SortKey);
+              setPage(1);
+            }}
+          >
+            <option value="latest">최신순</option>
+            <option value="name">이름순</option>
+            <option value="calories-asc">칼로리 낮은 순</option>
+            <option value="calories-desc">칼로리 높은 순</option>
+            <option value="sugar-asc">당류 낮은 순</option>
+          </select>
+        </label>
+      </div>
 
       {/* 저당 · 고단백 */}
-      <div className="my-3 flex flex-wrap gap-3">
+      <div className="my-3 flex flex-wrap gap-3 ml-2">
         <span className="border rounded-2xl px-3 py-1">
           {keyword.trim() !== "" && `'${keyword.trim()}' 검색 결과 `}총{" "}
-          {sorted.length}개
+          <span className="font-bold text-pink-600">{sorted.length}개</span>
         </span>
         <label className="inline-flex items-center gap-2">
           <input
