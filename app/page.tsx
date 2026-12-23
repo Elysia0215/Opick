@@ -294,8 +294,8 @@ export default async function Home({
               }}
               // 페이지 이동 시 현재 스크롤 위치 유지
               scroll={false}
-              // 배포 환경에서 다음 색상 결과를 미리 불러오기
-              prefetch={true}
+              // 홈을 열 때마다 모든 색상 결과를 미리 불러오면 DB 연결이 부족해져서 꺼 둠
+              prefetch={false}
               // 현재 선택된 색상을 접근성 정보로 표시
               aria-current={
                 selectedColor === color.color_id ? "true" : undefined
@@ -538,9 +538,9 @@ export default async function Home({
                 }}
                 // 페이지 이동 시 스크롤 위치를 유지
                 scroll={false}
-                // 랜덤 상태가 아닐 때만 데이터를 미리 받아 두기
-                // 랜덤 상태에서는 미리 받아 두지 않도록 설정
-                prefetch={!isRandom}
+                // 홈을 열 때마다 모든 태그 결과를 미리 불러오면
+                // DB 연결이 부족해져서 꺼 둠
+                prefetch={false}
                 // 현재 선택된 태그를 접근성 정보로 표시
                 aria-current={isSelected ? "true" : undefined}
                 // 선택된 태그와 선택되지 않은 태그의 디자인 구분
