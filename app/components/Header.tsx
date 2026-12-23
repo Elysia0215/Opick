@@ -33,10 +33,10 @@ export default async function Header() {
       {/* 오른쪽 메뉴 */}
       <div className="flex items-center gap-5 ml-auto">
         {/* 관리자(role이 admin)일 때만 [관리자] 버튼 표시 */}
-        {user.role === "admin" && (
+        {user?.role === "admin" && (
           <Link
             href="/admin"
-            className="flex h-11 items-center rounded-full border border-gray-300 bg-gray px-5 text-sm font-semibold hover:bg-gray-100"
+            className="flex h-11 items-center rounded-full border border-gray-300 bg-white px-5 text-sm font-semibold hover:bg-gray-100"
           >
             관리자
           </Link>
