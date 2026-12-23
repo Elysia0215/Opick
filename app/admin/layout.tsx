@@ -8,6 +8,7 @@ import { requireAdmin } from "@/lib/admin";
 const MENUS = [
   { href: "/admin", label: "대시보드" },
   { href: "/admin/flavors", label: "맛 관리" },
+  { href: "/admin/orders", label: "주문 관리" },
 ];
 
 // export default -> 파일 대표 내보내기
