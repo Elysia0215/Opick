@@ -9,7 +9,6 @@ import {
   calculateOrderTotals,
   makeOrderQuery,
   nutritionRows,
-  SUGAR_GAUGE_LIMIT_G,
   type ContainerOption,
   type FlavorDetails,
   type SizeOption,
@@ -35,6 +34,7 @@ type FlavorPickerProps = {
   initialFlavorIds: number[];
   memberAllergens: string[];
   badgeRules: FlavorBadgeRules;
+  sugarGoalG: number;
   draft: Pick<OrderSearchParams, "editKey" | "toppingId">;
 };
 
@@ -47,6 +47,7 @@ export default function FlavorPicker({
   initialFlavorIds,
   memberAllergens,
   badgeRules,
+  sugarGoalG,
   draft,
 }: FlavorPickerProps) {
   // 다음 버튼을 누르면 토핑 화면으로 보내 주려고 router를 꺼내 둔다
@@ -130,14 +131,14 @@ export default function FlavorPicker({
   // 예를 들어 파인트 336g에 3칸이면 한 칸은 112g
   const gramsPerSlot = Math.round(size.weightG / size.flavorCount);
 
-  // 저당 게이지 막대 길이를 퍼센트로 계산한다
+  // 마이페이지에서 가져온 목표를 기준으로 막대 길이를 계산한다
   // 기준을 넘어도 막대가 칸 밖으로 나가지 않게 100%에서 멈추게 한다
   // isSugarOver가 true면 숫자와 막대를 빨간색으로 그린다
   const sugarPercent = Math.min(
-    (nutrition.sugar / SUGAR_GAUGE_LIMIT_G) * 100,
+    (nutrition.sugar / sugarGoalG) * 100,
     100,
   );
-  const isSugarOver = nutrition.sugar > SUGAR_GAUGE_LIMIT_G;
+  const isSugarOver = nutrition.sugar > sugarGoalG;
 
   // 맛 칸 수만큼 1부터 번호를 만든다  3칸이면 1 2 3
   const slotNumbers = Array.from(
@@ -421,7 +422,7 @@ export default function FlavorPicker({
               <div className="flex justify-between text-sm">
                 <span>저당 게이지 (당류)</span>
                 <span className={isSugarOver ? "text-red-600" : "text-zinc-600"}>
-                  {nutrition.sugar.toFixed(1)}g / {SUGAR_GAUGE_LIMIT_G}g
+                  {nutrition.sugar.toFixed(1)}g / {sugarGoalG}g
                 </span>
               </div>
               <div
@@ -429,8 +430,9 @@ export default function FlavorPicker({
                 role="meter"
                 aria-label="저당 게이지"
                 aria-valuemin={0}
-                aria-valuemax={SUGAR_GAUGE_LIMIT_G}
-                aria-valuenow={Number(nutrition.sugar.toFixed(1))}
+                aria-valuemax={sugarGoalG}
+                aria-valuenow={Math.min(Number(nutrition.sugar.toFixed(1)), sugarGoalG)}
+                aria-valuetext={`당류 ${nutrition.sugar.toFixed(1)}g / 목표 ${sugarGoalG}g${isSugarOver ? " 목표 초과" : ""}`}
                 className="mt-1 h-2 overflow-hidden rounded-full border bg-zinc-100"
               >
                 <div
