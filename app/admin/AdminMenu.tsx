@@ -16,9 +16,9 @@ const MENUS = [
   { href: "/admin", label: "대시보드", ready: true }, // 채연
   { href: "/admin/flavors", label: "맛 관리", ready: true }, // 채연
   { href: "/admin/sizes", label: "사이즈·용기 관리", ready: true }, // 유석
-  { href: "/admin/toppings", label: "토핑 관리", ready: true }, // 동현
-  { href: "/admin/badges", label: "배지 기준", ready: true }, // 채연
-  { href: "/admin/recommend", label: "추천 메뉴 관리", ready: true }, // 채연
+  { href: "/admin/toppings", label: "토핑 관리", ready: false }, // 동현
+  { href: "/admin/badges", label: "배지 기준", ready: false }, // 채연
+  { href: "/admin/recommend", label: "추천 메뉴 관리", ready: false }, // 채연
   { href: "/admin/orders", label: "주문 관리", ready: true }, // 동현
   { href: "/admin/members", label: "회원 관리", ready: true }, // 현정
 ];
