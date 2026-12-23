@@ -5,6 +5,7 @@ import { getSizeAndContainerOptions } from "@/lib/order-catalog";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { pool } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +33,17 @@ export default async function FlavorDetailPage({
   // 6. 시작 가격 = 제일 싼 사이즈 가격
   const { sizes } = await getSizeAndContainerOptions();
   const startPrice = Math.min(...sizes.map((s) => s.price));
+  const { rows: tagRows } = await pool.query<{ tag_name: string }>(
+    `SELECT t.tag_name
+    FROM flavor_tags ft
+    JOIN tags t ON t.tag_id = ft.tag_id
+    WHERE ft.flavor_id = $1
+    ORDER BY t.tag_id`,
+    [flavor.flavor_id],
+  );
+  const tags = tagRows.map((r) => r.tag_name);
 
-  // 7. 화면 그리기
+  // 8. 화면 그리기
   //    ㅇ사진 · 이름 + 배지 · 설명 · 가격 + 주문 버튼 · 성분표 · 원물 · 무게감 · 알레르기
   return (
     <div className="flex items-start gap-12 p-10">
@@ -60,6 +70,18 @@ export default async function FlavorDetailPage({
           )}
         </div>
         <p className="text-sm text-gray-400">{flavor.name_en}</p>
+        {tags.length > 0 && (
+          <div>
+            {tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full bg-pink-50 px-3 py-1 text-sm text-pink-600"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
         <p className="text-gray-700">{flavor.description}</p>
 
         <div className="flex max-w-xl flex-col gap-1 rounded-2xl border border-pink-300 p-5">

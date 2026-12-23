@@ -47,6 +47,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
   const [categoryId, setCategoryId] = useState<FlavorCategoryId>("all");
   const [onlyLowSugar, setOnlyLowSugar] = useState(false);
   const [onlyHighProtein, setOnlyHighProtein] = useState(false);
+  const [hideSoldOut, sethideSoldOut] = useState(false);
 
   // 1. 거르기 (검색어 · 분류 · 알레르기 · 저당 · 고단백)
   const filtered = filterFlavors(
@@ -67,8 +68,11 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
       protein: flavor.protein_g,
     }),
   );
+  const visible = hideSoldOut
+    ? filtered.filter((f) => f.flavor_status !== "sold_out")
+    : filtered;
   // 2. 정렬
-  const sorted = sortFlavors(filtered, sortKey);
+  const sorted = sortFlavors(visible, sortKey);
 
   // 3. 지금 페이지 9개만 자르기
   const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
@@ -137,6 +141,10 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
 
       {/* 저당 · 고단백 */}
       <div className="my-3 flex flex-wrap gap-3">
+        <span className="border rounded-2xl px-3 py-1">
+          {keyword.trim() !== "" && `'${keyword.trim()}' 검색 결과 `}총{" "}
+          {sorted.length}개
+        </span>
         <label className="inline-flex items-center gap-2">
           <input
             type="checkbox"
@@ -158,6 +166,17 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
             }}
           />
           고단백만 보기
+        </label>
+        <label className="inline-flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={hideSoldOut}
+            onChange={(event) => {
+              sethideSoldOut(event.target.checked);
+              setPage(1);
+            }}
+          />
+          품절 상품 빼기
         </label>
       </div>
 
