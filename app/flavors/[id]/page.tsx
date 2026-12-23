@@ -9,6 +9,12 @@ import { pool } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+function weightLabel(weight: string) {
+  if (weight === "light") return "가벼움";
+  if (weight === "heavy") return "무거움";
+  return "보통";
+}
+
 export default async function FlavorDetailPage({
   params,
 }: {
