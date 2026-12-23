@@ -80,7 +80,7 @@ export default async function FlavorDetailPage({
           ) : (
             <Link
               href={`/order?flavorId=${flavor.flavor_id}`}
-              className="rounded-lg bg-gray-300 py-3 text-center font-semibold text-white hover:bg-pink-600"
+              className="rounded-lg bg-pink-300 py-3 text-center font-semibold text-white hover:bg-pink-600"
             >
               이 맛으로 주문하기
             </Link>
