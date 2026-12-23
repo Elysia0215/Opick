@@ -4,6 +4,10 @@ import { pool } from "@/lib/db";
 import Image from "next/image";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
+// 랜덤 아이스크림을 다시 뽑는 버튼
+import TryAgainButton from "./components/TryAgainButton";
+// 레인보우 랜덤 추천 및 스크롤 유지 컴포넌트
+import LuckyScoopLink from "./components/LuckyScoopLink";
 
 export default async function Home({
   searchParams,
@@ -15,6 +19,7 @@ export default async function Home({
 }) {
   // URL에서 사용자가 선택한 색상 가져오기
   const { color, tag } = await searchParams;
+
   // 현재 로그인한 회원 정보 가져오기
   const user = await getCurrentUser();
 
@@ -153,7 +158,11 @@ export default async function Home({
   return (
     <main className="max-w-7xl mx-auto px-6 py-8">
       {/* 1. 메인 배너 */}
-      <section className="relative flex items-center justify-between bg-surface rounded-3xl overflow-hidden min-h-300px px-12">
+      <section
+        className="relative flex items-center 
+                          justify-between bg-surface 
+                          rounded-3xl overflow-hidden min-h-300px px-12"
+      >
         {/* 배너 왼쪽 소개 문구 */}
         <div>
           <p className="text-primary font-bold tracking-widest">
@@ -200,7 +209,7 @@ export default async function Home({
         {/* 이달의 맛 카드 최대 4개 배치 */}
         <div
           className="grid grid-cols-1 sm:grid-cols-2
-    lg:grid-cols-4 gap-4 mt-5"
+                     lg:grid-cols-4 gap-4 mt-5"
         >
           {/* DB에서 가져온 이달의 맛 반복 */}
           {monthlyFlavors.map((flavor) => (
@@ -268,20 +277,29 @@ export default async function Home({
         </p>
 
         {/* 색상 선택 버튼 목록 */}
-        <form
-          action="/"
-          method="get"
-          className="flex flex-wrap justify-center gap-6 mt-8"
-        >
-          {/* 이전에 선택한 취향 태그 유지 */}
-          <input type="hidden" name="tag" value={selectedTags.join(",")} />
+        {/* scroll={false}: 페이지 이동 시 현재 스크롤 위치 유지 */}
+        {/* 색상 버튼들을 가로로 배치하는 영역 */}
+        {/* Link로 직접 이동하므로 form과 hidden input이 필요 없음 */}
+        <div className="flex flex-wrap justify-center gap-6 mt-8">
           {dbColors.map((color) => (
-            <button
+            <Link
               key={color.color_id}
-              type="submit"
-              name="color"
-              value={color.color_id}
-              aria-pressed={selectedColor === color.color_id}
+              // 선택한 색상 번호와 기존 취향 태그를 주소에 전달
+              href={{
+                pathname: "/",
+                query: {
+                  color: color.color_id,
+                  tag: selectedTags.join(","),
+                },
+              }}
+              // 페이지 이동 시 현재 스크롤 위치 유지
+              scroll={false}
+              // 배포 환경에서 다음 색상 결과를 미리 불러오기
+              prefetch={true}
+              // 현재 선택된 색상을 접근성 정보로 표시
+              aria-current={
+                selectedColor === color.color_id ? "true" : undefined
+              }
               className="flex flex-col items-center gap-3 group"
             >
               {/* 몽글몽글한 아이스크림 스쿱 */}
@@ -353,15 +371,10 @@ export default async function Home({
               >
                 {color.color_name}
               </span>
-            </button>
+            </Link>
           ))}
           {/* 레인보우 랜덤 추천 버튼 */}
-          <button
-            type="submit"
-            name="color"
-            value="random"
-            className="flex flex-col items-center gap-3 group"
-          >
+          <LuckyScoopLink tags={selectedTags.join(",")} isRandom={isRandom}>
             {/* 무지개 아이스크림 모양 */}
             <span
               className="block p-2 rounded-2xl transition-all
@@ -424,13 +437,13 @@ export default async function Home({
             {/* 버튼 이름 */}
             <span
               className="text-sm font-bold whitespace-nowrap
-               bg-gradient-to-r from-pink-500 via-purple-400
+              bg-linear-to-r from-pink-500 via-purple-400
                to-sky-400 bg-clip-text text-transparent"
             >
               Lucky Scoop
             </span>
-          </button>
-        </form>
+          </LuckyScoopLink>
+        </div>
       </section>
 
       {/* 3. 색상별 추천 맛 */}
@@ -448,30 +461,8 @@ export default async function Home({
             <p className="text-sm text-pink-500">
               두근두근! 오늘은 어떤 맛이 나왔을까요?
             </p>
-
-            {/* 랜덤 아이스크림 다시 뽑기 */}
-            <form action="/" method="get">
-              <input type="hidden" name="color" value="random" />
-
-              <input type="hidden" name="tag" value={selectedTags.join(",")} />
-
-              <button
-                type="submit"
-                name="draw"
-                value={Date.now()}
-                className="inline-flex items-center justify-center gap-2
-                  rounded-full bg-gradient-to-r
-                  from-pink-100 via-purple-100 to-sky-100
-                   px-6 py-2.5 text-sm font-semibold
-                   tracking-wide text-pink-500 shadow-sm
-                   hover:shadow-md hover:-translate-y-0.5
-                   transition-all duration-300
-                  active:scale-95 whitespace-nowrap"
-              >
-                <span className="text-lg leading-none">↻</span>
-                Try Again
-              </button>
-            </form>
+            {/* 현재 스크롤 위치를 유지하면서 랜덤 맛 다시 뽑기 */}
+            <TryAgainButton />
           </div>
         )}
         {/* 선택한 색상에 해당하는 맛이 없을 때 안내 */}
@@ -515,49 +506,56 @@ export default async function Home({
       <section className="mt-12">
         <h2 className="text-2xl font-bold">취향 추천 맛</h2>
 
-        {/* 취향 태그 선택 버튼 */}
-        <form action="/" method="get" className="flex flex-wrap gap-3 mt-5">
-          {/* 기존 색상 선택 유지 */}
-          {/* 럭키 스쿱 및 색상 선택 상태 유지 */}
-          {(isRandom || selectedColor !== null) && (
-            <input
-              type="hidden"
-              name="color"
-              value={isRandom ? "random" : (selectedColor ?? "")}
-            />
-          )}
-
+        {/* 취향 태그 선택 버튼 영역 */}
+        {/* flex-wrap: 공간이 부족하면 다음 줄로 자동 배치 */}
+        <div className="flex flex-wrap gap-3 mt-5">
           {tags.map((tag) => {
-            // 현재 선택된 태그인지 확인
+            // includes: 현재 선택한 태그 배열에
+            // 해당 태그 번호가 포함되어 있는지 확인
             const isSelected = selectedTags.includes(tag.tag_id);
 
-            // 이미 선택된 태그를 누르면 제거
-            // 선택하지 않은 태그를 누르면 추가
+            // 이미 선택한 태그라면 filter로 해당 태그 제거
+            // 선택하지 않은 태그라면 기존 배열에 새로운 태그 추가
+            // 따라서 여러 개의 취향 태그를 동시에 선택할 수 있음
             const nextTags = isSelected
               ? selectedTags.filter((id) => id !== tag.tag_id)
               : [...selectedTags, tag.tag_id];
 
             return (
-              <button
+              <Link
                 key={tag.tag_id}
-                type="submit"
-                name="tag"
-                // 선택된 태그 번호를 쉼표로 연결해 전달
-                value={nextTags.join(",")}
-                aria-pressed={isSelected}
-                // 선택된 버튼만 분홍색 배경 표시
+                // 기존 색상과 변경된 취향 태그를 URL로 전달
+                href={{
+                  pathname: "/",
+                  query: {
+                    // 레인보우 선택 상태라면 random 유지
+                    // 일반 색상이 선택되어 있으면 색상 번호 유지
+                    color: isRandom ? "random" : (selectedColor ?? ""),
+
+                    // 선택된 태그 번호를 쉼표로 연결
+                    tag: nextTags.join(","),
+                  },
+                }}
+                // 페이지 이동 시 스크롤 위치를 유지
+                scroll={false}
+                // 랜덤 상태가 아닐 때만 데이터를 미리 받아 두기
+                // 랜덤 상태에서는 미리 받아 두지 않도록 설정
+                prefetch={!isRandom}
+                // 현재 선택된 태그를 접근성 정보로 표시
+                aria-current={isSelected ? "true" : undefined}
+                // 선택된 태그와 선택되지 않은 태그의 디자인 구분
                 className={`rounded-full px-5 py-2
-        font-semibold border transition-all ${
-          isSelected
-            ? "bg-primary text-white border-primary"
-            : "bg-surface text-primary border-primary"
-        }`}
+          font-semibold border transition-all ${
+            isSelected
+              ? "bg-primary text-white border-primary"
+              : "bg-surface text-primary border-primary"
+          }`}
               >
                 #{tag.tag_name}
-              </button>
+              </Link>
             );
           })}
-        </form>
+        </div>
 
         {/* 추천 결과가 없는 경우 */}
         {recommendedFlavors.length === 0 && (
