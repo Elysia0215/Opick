@@ -1,5 +1,4 @@
-"use client";
-// 맨 위 "use client" 는 지우지 말기! useState 를 쓰려면 꼭 있어야 함
+"use client"; // useState 를 쓰려면 꼭 필요
 
 import {
   ALLERGENS,
@@ -12,16 +11,16 @@ import {
 import type { Flavor, SortKey } from "@/types/flavor";
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image"; // 큰 원본 사진을 화면 크기에 맞게 줄여서 보내 줌
+import Image from "next/image";
 
-const PAGE_SIZE = 9; // 한 페이지에 보여 줄 맛 개수 (와이어프레임 3번: 한 줄 3개 × 3줄)
+const PAGE_SIZE = 9; // 한 페이지 9개 (3개 × 3줄)
 
 type FlavorListProps = {
   flavors: Flavor[];
-  keyword: string; // 헤더 검색창 검색어 (page.tsx 가 주소의 ?q= 에서 꺼내 줌)
+  keyword: string; // 헤더 검색어
 };
 
-// 정렬: 고른 기준대로 순서 바꾸기 (원본은 그대로 두고 복사본을 정렬)
+// 정렬 (복사본을 정렬)
 const sortFlavors = (flavors: Flavor[], sortKey: SortKey): Flavor[] => {
   const copiedFlavor = [...flavors];
   switch (sortKey) {
@@ -42,7 +41,6 @@ const sortFlavors = (flavors: Flavor[], sortKey: SortKey): Flavor[] => {
 };
 
 export default function FlavorList({ flavors, keyword }: FlavorListProps) {
-  // 검색어는 state 가 아니라 props 로 받음 (헤더 검색창 → 주소 ?q= → page.tsx → 여기)
   const [allergen, setAllergen] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("latest");
   const [page, setPage] = useState(1);
@@ -50,7 +48,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
   const [onlyLowSugar, setOnlyLowSugar] = useState(false);
   const [onlyHighProtein, setOnlyHighProtein] = useState(false);
 
-  // 공통 필터(동현님 #76)에 DB 칸 이름을 맞춰서 넘김 → 검색어 · 분류 · 알레르기 · 저당 · 고단백 한 번에 거르기
+  // 1. 거르기 (검색어 · 분류 · 알레르기 · 저당 · 고단백)
   const filtered = filterFlavors(
     flavors,
     {
@@ -69,15 +67,16 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
       protein: flavor.protein_g,
     }),
   );
+  // 2. 정렬
   const sorted = sortFlavors(filtered, sortKey);
 
-  // 페이지 나누기: 지금 페이지에 보여 줄 9개만 자르기
+  // 3. 지금 페이지 9개만 자르기
   const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
   const start = (page - 1) * PAGE_SIZE;
   const end = page * PAGE_SIZE;
   const pageFlavors = sorted.slice(start, end);
 
-  // 필터 · 정렬을 바꿀 때마다 setPage(1) → 3페이지 보다가 바꿔도 빈 화면이 안 나옴
+  // 4. 화면 (필터를 바꾸면 setPage(1) 로 1페이지로)
   return (
     <div>
       {/* 분류 탭 */}
@@ -102,8 +101,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
         ))}
       </div>
 
-      {/* [알레르기 체크] 와이어프레임은 체크박스 여러 개 (우유 없음)
-          지금 공통 필터는 알레르기를 하나만 받음 → 바꾸기 전에 동현님과 먼저 상의! */}
+      {/* 알레르기 빼기 (체크박스로 바꾸려면 동현님과 먼저 상의) */}
       <select
         aria-label="제외할 알레르기"
         value={allergen}
@@ -113,7 +111,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
         }}
       >
         <option value="">제외 안 함</option>
-        {/* 우유는 모든 맛에 들어 있어서 빼면 0개 → 목록에서 뺌 (공통 ALLERGENS 는 주문하기도 써서 그대로 둠) */}
+        {/* 우유는 모든 맛에 있어서 뺌 */}
         {ALLERGENS.filter((a) => a !== "우유").map((base) => (
           <option key={base} value={base}>
             {base}
@@ -121,9 +119,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
         ))}
       </select>
 
-      {/* [정렬 5] 와이어프레임 3번 모양으로 필터 줄 꾸미기 (마지막에)
-          한 줄에 왼쪽 = 저당 · 고단백 체크박스 · 알레르기 / 오른쪽 = 「정렬」 글자 + select
-          바깥 <div className="flex flex-wrap items-center justify-between gap-3"> 로 두 덩어리를 감싸기 */}
+      {/* 정렬 (할 일: 와이어프레임처럼 필터와 한 줄로) */}
       <select
         aria-label="정렬"
         value={sortKey}
@@ -139,6 +135,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
         <option value="sugar-asc">당류 낮은 순</option>
       </select>
 
+      {/* 저당 · 고단백 */}
       <div className="my-3 flex flex-wrap gap-3">
         <label className="inline-flex items-center gap-2">
           <input
@@ -164,15 +161,9 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
         </label>
       </div>
 
-      {/* [검색 1] 결과 개수 줄 (와이어프레임 3번 "'초코' 검색 결과 12개")
-          검색어가 있을 때만 → {keyword.trim() !== "" && <p>...</p>}
-          개수는 sorted.length (pageFlavors.length 는 최대 9개라 틀림) */}
+      {/* 할 일: 검색 결과 개수 줄 ('초코' 검색 결과 12개) */}
 
-      {/* [검색 2] 결과 없음 화면 (와이어프레임 22번)
-          ① 큰 글씨: '{keyword}' 맛을 찾지 못했어요
-          ② 작은 글씨: 맛 이름이나 원물로 다시 검색해 보세요
-          ③ [필터 초기화] 버튼: 알레르기 · 분류 · 저당 · 고단백 state 를 처음 값으로 + setPage(1)
-          확인: /flavors?q=ㅋㅋㅋ */}
+      {/* 결과 없음 (할 일: 안내 글 2줄 · [필터 초기화]) | 맛 카드 */}
       {sorted.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16">
           <Link href="/flavors" className="rounded-md border px-4 py-2">
@@ -182,11 +173,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
       ) : (
         <ul className="grid grid-cols-3 gap-5">
           {pageFlavors.map((fla) => (
-            // [상세 링크 1] 카드를 누르면 맛 상세(/flavors/맛번호)로 가게
-            //    <li> 안쪽 내용 전체를 <Link href={`/flavors/${fla.flavor_id}`} className="flex flex-col h-full"> ... </Link> 로 감싸기
-            //    Link 는 이미 import 되어 있음
-            //    품절이어도 상세는 볼 수 있음 (와이어프레임 3번 규칙) → 링크는 막지 않기
-            // 품절이면 카드 흐리게
+            // 카드 전체가 상세 링크 · 품절이면 흐리게
             <li key={fla.flavor_id}>
               <Link
                 href={`/flavors/${fla.flavor_id}`}
@@ -217,7 +204,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
                 <p className="text-sm text-gray-400">{fla.name_en}</p>
                 <p className="mb-4">{fla.calories} kcal</p>
 
-                {/* 저당 · 고단백 배지 (기준 숫자는 공통 필터의 SUGAR_MAX · PROTEIN_MIN) */}
+                {/* 저당 · 고단백 배지 */}
                 <div className="flex gap-1">
                   {fla.sugar_g <= SUGAR_MAX && (
                     <span className=" rounded-full px-2 text-xs bg-amber-100">
@@ -231,7 +218,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
                   )}
                 </div>
 
-                {/* 재료 · 알레르기 (mt-auto: 카드 맨 아래에 붙이기) */}
+                {/* 재료 · 알레르기 (카드 맨 아래) */}
                 <div className="flex flex-col mt-auto">
                   <p className="text-sm">
                     재료:
@@ -251,7 +238,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
         </ul>
       )}
 
-      {/* 페이지 버튼: [이전] 1 2 3 [다음] (와이어프레임 3번) */}
+      {/* 페이지 버튼 [이전] 1 2 3 [다음] */}
       {sorted.length > 0 && (
         <div className="flex justify-center gap-3 mt-8">
           <button
