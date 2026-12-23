@@ -10,6 +10,13 @@ import {
   updateProfile,
   withdrawMember,
 } from "./action";
+// 저장완료 팝업
+import SaveForm from "./saveForm";
+// 이전 주문을 장바구니에 다시 담는 버튼
+import ReorderButton from "./RecorderButton";
+// 주문 취소 버튼
+import CancelOrderButton from "./CancelOrderButton";
+
 // DB 주문 상태를 사용자에게 보여줄 한글로 변환
 const orderStatusLabels: Record<string, string> = {
   paid: "주문완료",
@@ -82,10 +89,17 @@ export default async function Mypage({
   const offset = (currentPage - 1) * pageSize;
 
   // 선택한 기간의 주문 내역 조회
+  // 선택한 기간의 주문 내역 조회
   const orderResult = await pool.query(
     `SELECT order_id, order_no, order_status,
           total_price, total_sugar_g,
-          total_calories, created_at
+          total_calories, created_at, orderer_name, phone,
+          (
+            SELECT COUNT(*)
+            FROM orders AS previous
+            WHERE previous.member_id = orders.member_id
+              AND previous.order_id <= orders.order_id
+          ) AS member_order_no
    FROM orders
    WHERE member_id = $1
      AND (
@@ -100,11 +114,17 @@ export default async function Mypage({
   // 기간에 해당하는 주문 목록
   const orders = orderResult.rows;
 
-  // 최근 주문은 조회 기간과 관계없이 별도로 가져오기
+  // 최근 주문 조회
   const recentResult = await pool.query(
     `SELECT order_id, order_no, order_status,
           total_price, total_sugar_g,
-          total_calories, created_at
+          total_calories, created_at,
+          (
+            SELECT COUNT(*)
+            FROM orders AS previous
+            WHERE previous.member_id = orders.member_id
+              AND previous.order_id <= orders.order_id
+          ) AS member_order_no
    FROM orders
    WHERE member_id = $1
    ORDER BY created_at DESC, order_id DESC
@@ -167,7 +187,10 @@ export default async function Mypage({
             <div className="border rounded-2xl p-6 space-y-4">
               {/* 주문번호와 주문 날짜 */}
               <div className="flex justify-between text-sm">
-                <span>주문번호 {recentOrder.order_no}</span>
+                <span>
+                  주문번호{" "}
+                  {String(recentOrder.member_order_no).padStart(3, "0")}
+                </span>
 
                 <span>
                   {new Date(recentOrder.created_at).toLocaleDateString(
@@ -266,31 +289,32 @@ export default async function Mypage({
         {/*회원정보 카드*/}
         <section className="md:col-span-2 bg-surface rounded-2xl p-8">
           <h2 className="text-xl font-bold mb-6">내 정보</h2>
+          {/* 이름 */}
+          <div className="flex justify-between">
+            <span className="font-semibold">이름</span>
+            <span>{user.member_name}</span>
+          </div>
 
+          {/* 이메일 */}
+          <div className="flex justify-between">
+            <span className="font-semibold">이메일</span>
+            <span>{user.email}</span>
+          </div>
+
+          {/* 전화번호 */}
+          <div className="flex justify-between">
+            <span className="font-semibold">전화번호</span>
+            <span>{user.phone || "미등록"}</span>
+          </div>
           {/*회원정보 목록*/}
           <div className="space-y-5">
-            {/*이름*/}
-            <div className="flex justify-between">
-              <span className="font-semibold">이름</span>
-              <span>{user.member_name}</span>
-            </div>
-            {/*이메일*/}
-            <div className="flex justify-between">
-              <span className="font-semibold">이메일</span>
-              <span>{user.email}</span>
-            </div>
-            {/*전화번호*/}
-            <div className="flex justify-between">
-              <span className="font-semibold">전화번호</span>
-              <span>{user.phone || "미등록"}</span>
-            </div>
             <h2 className="font-semibold mb-3">내 알레르기</h2>
             {/* 우유 알레르기 안내 */}
             <p className="text-xs text-orange-600 mb-3">
               현재 등록된 모든 아이스크림에 우유가 포함되어 있습니다.
             </p>
             {/*알레르기 저장 폼*/}
-            <form action={saveAllergies}>
+            <SaveForm saveAction={saveAllergies} message="저장되었습니다.">
               {/*알레르기 종류별 체크박스 생성*/}
               <div className="flex flex-wrap gap-2">
                 {["우유", "대두", "계란", "밀", "쇠고기", "땅콩", "복숭아"].map(
@@ -318,10 +342,14 @@ export default async function Mypage({
               >
                 알레르기 저장
               </button>
-            </form>
+            </SaveForm>
             {/*하루 당류 목표*/}
             {/*하루 당류 목표 수정 폼*/}
-            <form action={saveSugarGoal} className="space-y-3">
+            <SaveForm
+              saveAction={saveSugarGoal}
+              message="당류 목표가 저장되었습니다."
+              className="space-y-3"
+            >
               <label className="font-semibold">하루 당류 목표</label>
 
               {/*기존 DB 값을 입력창에 표시*/}
@@ -351,34 +379,58 @@ export default async function Mypage({
               >
                 당류 목표 저장
               </button>
-            </form>
+            </SaveForm>
             {/* 회원 정보 수정 영역 */}
-            <details className="mt-4">
+            <details className="mt-4 pt-6">
               {/* 클릭하면 입력창 펼치기 */}
               <summary className="cursor-pointer border rounded-lg p-2 text-center">
                 정보 수정
               </summary>
 
               {/* 회원 정보 수정 폼 시작 */}
-              <form action={updateProfile} className="space-y-3 mt-4">
+              <SaveForm
+                saveAction={updateProfile}
+                message="수정되었습니다."
+                className="space-y-3 mt-6"
+              >
                 {/* 이름 수정 */}
-                <input
-                  type="text"
-                  name="name"
-                  defaultValue={user.member_name}
-                  maxLength={30}
-                  required
-                  className="w-full border rounded-lg p-2"
-                />
+                <div>
+                  <label
+                    htmlFor="profile-name"
+                    className="block text-xs text-gray-500 mb-1"
+                  >
+                    이름
+                  </label>
+
+                  <input
+                    id="profile-name"
+                    type="text"
+                    name="name"
+                    defaultValue={user.member_name}
+                    maxLength={30}
+                    required
+                    className="w-full border rounded-lg p-2"
+                  />
+                </div>
 
                 {/* 전화번호 수정 */}
-                <input
-                  type="tel"
-                  name="phone"
-                  defaultValue={user.phone ?? ""}
-                  maxLength={20}
-                  className="w-full border rounded-lg p-2"
-                />
+                <div>
+                  <label
+                    htmlFor="profile-phone"
+                    className="block text-xs text-gray-500 mb-1"
+                  >
+                    전화번호
+                  </label>
+
+                  <input
+                    id="profile-phone"
+                    type="tel"
+                    name="phone"
+                    defaultValue={user.phone ?? ""}
+                    maxLength={20}
+                    className="w-full border rounded-lg p-2"
+                  />
+                </div>
 
                 {/* 수정된 정보 저장 */}
                 <button
@@ -387,7 +439,7 @@ export default async function Mypage({
                 >
                   정보 저장
                 </button>
-              </form>
+              </SaveForm>
             </details>
           </div>
         </section>
@@ -449,15 +501,16 @@ export default async function Mypage({
                 })}
               </span>
 
-              <span>{order.order_no}</span>
-
-              <span>
+              <span>{String(order.member_order_no).padStart(3, "0")}</span>
+              <span className="text-sm">
+                {orderItems
+                  .filter((item) => item.order_id === order.order_id)
+                  .map(
+                    (item) =>
+                      `${item.size_name} • 맛 ${item.flavor_names.length}개`,
+                  )
+                  .join(",")}
                 상품{" "}
-                {
-                  orderItems.filter((item) => item.order_id === order.order_id)
-                    .length
-                }
-                종
               </span>
 
               <span>{Number(order.total_price).toLocaleString()}원</span>
@@ -471,7 +524,10 @@ export default async function Mypage({
 
             {/* 클릭하면 펼쳐지는 주문 상세 영역 */}
             <div className="bg-surface rounded-xl p-5 space-y-3">
-              <p className="font-bold">주문 상세 · {order.order_no}</p>
+              <p className="font-bold">
+                주문 상세 · 주문번호{" "}
+                {String(order.member_order_no).padStart(3, "0")}
+              </p>
 
               {/* 해당 주문의 상품만 표시 */}
               {orderItems
@@ -493,10 +549,30 @@ export default async function Mypage({
               <p className="text-sm">
                 당류 {order.total_sugar_g}g ·{order.total_calories}kcal
               </p>
+              {/*주문자 정보*/}
+              <div className="flex flex-wrap justify-between gap-2 text-sm text-gray-500">
+                <span>주문자 • 연락처 • 픽업 매장</span>
+
+                <span>
+                  {order.orderer_name} • {order.phone} • OPICK 매장
+                </span>
+              </div>
 
               <p className="border-t pt-3 font-bold">
                 결제 금액: {Number(order.total_price).toLocaleString()}원
               </p>
+              {/* 주문 관련 버튼 영역 */}
+              <div className="mt-5 flex justify-end">
+                <div className="w-full md:w-64 space-y-3">
+                  {/* 같은 메뉴 다시 담기 */}
+                  <ReorderButton orderId={order.order_id} />
+
+                  {/* 주문완료 상태인 경우에만 취소 가능 */}
+                  {order.order_status === "paid" && (
+                    <CancelOrderButton orderId={order.order_id} />
+                  )}
+                </div>
+              </div>
             </div>
           </details>
         ))}
