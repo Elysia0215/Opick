@@ -18,7 +18,7 @@ type FlavorPageProps = {
 // 사이즈 화면에서 오거나 토핑 화면에서 돌아오면 주소부터 읽는다
 // lib/order-catalog.ts에서 메뉴를 읽고 flavor-picker.tsx에 맛 목록을 넘겨준다
 export default async function FlavorPage({ searchParams }: FlavorPageProps) {
-  const { member_id: memberId } = await requireOrderUser();
+  const { member_id: memberId, sugarGoalG } = await requireOrderUser();
 
   // 마이페이지가 저장한 성분 중 지금 로그인한 회원이 고른 것만 읽는다
   const [menu, badgeRules, memberAllergens] = await Promise.all([
@@ -64,6 +64,7 @@ export default async function FlavorPage({ searchParams }: FlavorPageProps) {
       {/* 맛 목록에 들어 있는 nameEn은 카드에서 쓰고 category는 필터에서 쓴다 */}
       <FlavorPicker
         key={memberId}
+        sugarGoalG={sugarGoalG}
         badgeRules={badgeRules}
         memberAllergens={memberAllergens.rows.map(({ allergen }) => allergen)}
         size={size}

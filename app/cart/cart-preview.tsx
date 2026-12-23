@@ -11,7 +11,7 @@ import {
   updatePreviewCart,
 } from "@/features/cart/preview-cart";
 import { getCartSummary } from "@/features/cart/cart-summary";
-import { makeOrderQuery, SUGAR_GAUGE_LIMIT_G, type OrderCatalog } from "@/features/order/order-options";
+import { makeOrderQuery, type OrderCatalog } from "@/features/order/order-options";
 
 // won은 가격을 천 단위마다 쉼표를 찍은 모양으로 바꿔 주는 도구
 // buttonClass는 수량과 수정과 삭제 버튼이 같이 쓰는 모양
@@ -23,9 +23,11 @@ const buttonClass = "rounded-md border px-4 py-2 text-sm hover:bg-zinc-100";
 export default function CartPreview({
   memberId,
   catalog,
+  sugarGoalG,
 }: {
   memberId: number;
   catalog: OrderCatalog;
+  sugarGoalG: number;
 }) {
   const router = useRouter();
 
@@ -118,6 +120,8 @@ export default function CartPreview({
   // 오른쪽 합계와 주문서는 체크된 상품만 계산한다
   const selectedItems = items.filter((item) => !uncheckedKeys.includes(combinationKey(item)));
   const { totalPrice, totalSugar, hasUnavailableItem } = getCartSummary(selectedItems, catalog);
+  // 선택한 상품의 당류 합계를 마이페이지 목표와 비교한다
+  const isSugarOver = totalSugar > sugarGoalG;
   const allSelected = items.length > 0 && selectedItems.length === items.length;
   const checkoutQuery = new URLSearchParams();
   for (const item of selectedItems) {
@@ -278,16 +282,17 @@ export default function CartPreview({
           <div className="mt-4 border-t pt-3">
             <div className="flex justify-between gap-2 text-sm">
               <span>총 당류</span>
-              <span>
-                {totalSugar.toFixed(1)}g / {SUGAR_GAUGE_LIMIT_G}g
+              <span className={isSugarOver ? "font-semibold text-red-600" : undefined}>
+                {totalSugar.toFixed(1)}g / {sugarGoalG}g
+                {isSugarOver && " · 목표 초과"}
               </span>
             </div>
             <progress
               aria-label="하루 당류 목표 대비 장바구니 당류"
-              max={SUGAR_GAUGE_LIMIT_G}
+              max={sugarGoalG}
               // 목표를 넘어도 막대가 넘치지 않게 목표값에서 멈춘다
-              value={Math.min(totalSugar, SUGAR_GAUGE_LIMIT_G)}
-              className="mt-2 h-3 w-full accent-zinc-600"
+              value={Math.min(totalSugar, sugarGoalG)}
+              className={`mt-2 h-3 w-full ${isSugarOver ? "accent-red-600" : "accent-zinc-600"}`}
             />
           </div>
         )}
