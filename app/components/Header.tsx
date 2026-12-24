@@ -11,23 +11,30 @@ export default async function Header() {
   return (
     <header className="sticky top-0 z-50 flex items-center bg-white px-10 py-5 shadow-sm">
       {/*로고 클릭 시 메인 페이지로 이동*/}
-      <Link href="/" className="flex items-center gap-2">
-        {/*아이스크림 로고 이미지*/}
+      {/* 공통 브랜드 로고: 클릭하면 메인 페이지로 이동 */}
+      <Link href="/" prefetch={false} className="flex shrink-0 items-center">
+        {" "}
+        {/* OPICK 우주선 캐릭터와 브랜드 글자가 포함된 로고 */}
         <Image
-          src="/logo.png"
-          alt="OPICK 아이스크림 로고"
-          width={45}
-          height={78}
+          src="/ice.logo.png"
+          alt="OPICK 로고"
+          width={2172}
+          height={724}
+          className="h-16 w-auto object-contain"
         />
-        {/*브랜드 이름*/}
-        <span className="text-3xl font-bold text-primary">OPICK</span>
       </Link>
 
       {/* 가운데 메뉴 */}
       <nav className="flex gap-8 font-semibold ml-12">
-        <Link href="/flavors">전체 메뉴</Link>
-        <Link href="/recommend">추천 메뉴</Link>
-        <Link href="/order">주문하기</Link>
+        <Link href="/flavors" prefetch={false}>
+          전체 메뉴
+        </Link>
+        <Link href="/recommend" prefetch={false}>
+          추천 메뉴
+        </Link>
+        <Link href="/order" prefetch={false}>
+          주문하기
+        </Link>
       </nav>
 
       {/* 오른쪽 메뉴 */}
@@ -36,6 +43,7 @@ export default async function Header() {
         {user?.role === "admin" && (
           <Link
             href="/admin"
+            prefetch={false}
             className="flex h-11 items-center rounded-full border border-gray-300 bg-white px-5 text-sm font-semibold hover:bg-gray-100"
           >
             관리자
@@ -67,14 +75,19 @@ export default async function Header() {
             검색
           </button>
         </form>
-
-        <Link href="/cart">장바구니</Link>
+        <Link href="/cart" prefetch={false}>
+          장바구니
+        </Link>
         {/*로그인 상태에 따라 메뉴 변경하기*/}
         {user ? (
           // 로그인한 경우 회원이름 표시
           <>
             {/*회원 이름 클릭 시 마이페이지로 이동*/}
-            <Link href="/mypage" className="font-semibold hover:text-primary">
+            <Link
+              href="/mypage"
+              prefetch={false}
+              className="font-semibold hover:text-primary"
+            >
               {user.member_name}님
             </Link>
             {/*로그아웃 버튼 클릭 시 서버 액션 실행*/}

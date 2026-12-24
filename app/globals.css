@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+/* ============================================================
+   📄 app/globals.css : 사이트 전체가 같이 쓰는 모양 (공용 파일)
+ 
+   읽는 법
+   1) :root          색에 이름 붙이기        --primary: #f04e98
+   2) @theme         그 이름을 Tailwind로    bg-primary, text-primary
+   3) admin- 이름들  Tailwind를 묶은 이름    className="admin-btn"
+ 
+   자주 나오는 말
+   px = x축(왼쪽·오른쪽) 여백      py = y축(위·아래) 여백
+   숫자 1 = 4px                   px-5 = 20px, gap-1.5 = 6px
+   [ ] = 숫자를 직접 적기          text-[15px] = 글자 15px
+   hover: = 마우스를 올렸을 때만    disabled: = 못 누를 때만
+   gray 숫자가 클수록 진함         gray-100 연함, gray-700 진함
+   ============================================================ */
+
+/* ===== 색 이름 정하기 (:root = 사이트 전체) ===== */
+/* 여기 색 하나만 바꾸면 그 이름을 쓴 화면이 전부 바뀜 */
 :root {
   /*기본 배경색*/
   --background: #ffffff;
@@ -15,6 +33,10 @@
   --surface: #fff5f9;
 }
 
+/* ===== 위의 색을 Tailwind 이름으로 연결 ===== */
+/* var(--primary) = 위에서 정한 --primary 값을 꺼내 씀
+   --color-primary를 만들면 이런 클래스가 생김
+     bg-primary(배경) · text-primary(글자) · border-primary(테두리) */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -23,52 +45,94 @@
   --color-accent: var(--accent);
   --color-surface: var(--surface);
 
+  /* 글꼴 이름: font-sans(기본) · font-mono(코드용, 글자 폭이 같음) */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
+/* ===== 사이트 전체 기본 모양 ===== */
+/* background = 배경색, color = 글자색
+   font-family = 글꼴. 앞에서부터 찾고, 없으면 다음 글꼴을 씀 */
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
-/* 관리자 화면 공통 모양
+
+/* ============================================================
+   관리자 화면 공통 모양
    여기만 고치면 이 이름을 쓴 관리자 화면이 전부 같이 바뀜
+ 
    @layer components = 부품(component) 모음 칸
-   @apply = 적용하다. Tailwind 클래스들을 이름 하나에 담음 */
+   @apply            = 적용하다. Tailwind 클래스들을 이름 하나에 담음
+ 
+   이름을 2개 같이 쓰면
+     className="admin-btn admin-btn-small"
+     → admin-btn 모양에서 겹치는 것만 admin-btn-small로 바뀜
+     → 이 파일에서 더 아래에 있는 쪽이 이김 (className 순서는 상관없음)
+ 
+   화면에서 하나만 다르게 하고 싶으면
+     className="admin-card flex gap-5"
+     → 직접 쓴 Tailwind가 admin- 이름보다 항상 이김
+   ============================================================ */
 @layer components {
   /* ===== 제목 · 메뉴 · 상자 ===== */
 
   /* 화면 맨 위 큰 제목
-     뜻: text-[28px] = 글자 28px, font-bold = 굵게
+     text-[28px] = 글자 28px
+     font-bold   = 굵게
      사용: <h1 className="admin-title">맛 관리</h1> */
   .admin-title {
     @apply text-[28px] font-bold;
   }
 
   /* 왼쪽 메뉴 한 칸
-     뜻: min-h-11 = 최소 높이 44px, hover = 마우스 올렸을 때 (연회색)
+     [기본]
+     flex              = 안의 것들을 가로로 놓기
+     min-h-11          = 최소 높이 44px (누르기 쉬운 크기)
+     items-center      = 글자를 세로 가운데로
+     rounded-xl        = 모서리 12px 둥글게
+     px-3.5            = 양옆 여백 14px
+     text-sm           = 글자 14px
+     font-medium       = 보통보다 조금 굵게
+     text-gray-600     = 회색 글자
+     [마우스 올렸을 때]
+     hover:bg-gray-100 = 연한 회색 배경
+     [지금 보고 있는 화면] aria-[current=page]: = 현재 메뉴일 때만
+     bg-secondary/10   = 파란색을 10%만 (연한 파랑 배경)
+     font-bold         = 굵게
+     text-secondary    = 파란 글자
      사용: <Link className="admin-menu-item"> */
   .admin-menu-item {
     @apply flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium text-gray-600 hover:bg-gray-100 aria-[current=page]:bg-secondary/10 aria-[current=page]:font-bold aria-[current=page]:text-secondary;
   }
 
   /* 흰 상자 (등록·수정 폼, 대시보드 묶음)
-     뜻: rounded = 모서리 둥글게, p-5 = 안쪽 여백 20px
+     rounded-2xl     = 모서리 16px 둥글게
+     border          = 테두리 1px
+     border-gray-200 = 테두리 색 연한 회색
+     bg-white        = 흰 배경
+     p-5             = 안쪽 여백 20px (네 방향 모두)
      사용: <section className="admin-card"> */
   .admin-card {
     @apply rounded-2xl border border-gray-200 bg-white p-5;
   }
 
   /* 상자 안 작은 제목
-     뜻: text-lg = 글자 18px
+     text-lg   = 글자 18px
+     font-bold = 굵게
      사용: <h2 className="admin-card-title"> */
   .admin-card-title {
     @apply text-lg font-bold;
   }
 
   /* 안내 문구 상자
-     뜻: bg-surface = 연분홍 배경 (위쪽 :root에 정한 색)
+     rounded-md      = 모서리 6px 둥글게
+     border          = 테두리 1px
+     border-gray-200 = 테두리 색 연한 회색
+     bg-surface      = 연분홍 배경 (위쪽 :root에 정한 색)
+     px-4 · py-3     = 양옆 16px · 위아래 12px
+     text-sm         = 글자 14px
      사용: <p className="admin-notice"> */
   .admin-notice {
     @apply rounded-md border border-gray-200 bg-surface px-4 py-3 text-sm;
@@ -77,22 +141,48 @@ body {
   /* ===== 버튼 ===== */
 
   /* 버튼 기본 모양 (검색, 취소)
-     뜻: disabled = 못 누르는 상태 (흐려짐), whitespace-nowrap = 글자 줄바꿈 안 함
+     [자리]
+     inline-flex       = 글자 길이만큼만 차지하는 flex
+     min-h-11          = 최소 높이 44px
+     items-center      = 글자를 세로 가운데로
+     justify-center    = 글자를 가로 가운데로
+     px-5              = 양옆 여백 20px
+     [모양]
+     rounded-xl        = 모서리 12px 둥글게
+     border            = 테두리 1px
+     border-gray-300   = 테두리 색 회색
+     bg-white          = 흰 배경
+     text-[15px]       = 글자 15px
+     font-semibold     = 조금 굵게
+     whitespace-nowrap = 글자 줄바꿈 안 함
+     [마우스]
+     cursor-pointer    = 손가락 모양
+     hover:bg-gray-100 = 올리면 연한 회색 배경
+     [못 누를 때] disabled:
+     cursor-not-allowed = 금지 표시 모양
+     opacity-50         = 반쯤 흐리게
      사용: <button className="admin-btn"> */
   .admin-btn {
     @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-gray-300 bg-white px-5 text-[15px] font-semibold whitespace-nowrap hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  /* 중요한 파란 버튼 (저장, 등록)
-     뜻: bg-secondary = 우리 프로젝트 파란색, brightness-90 = 마우스 올리면 조금 어둡게
+  /* 중요한 파란 버튼 (저장, 등록). 크기는 admin-btn 그대로, 색만 바꿈
+     border-secondary    = 테두리 파란색 (우리 프로젝트 파란색)
+     bg-secondary        = 배경 파란색
+     text-white          = 흰 글자
+     hover:bg-secondary  = 올려도 파란색 그대로 (admin-btn의 회색을 막음)
+     hover:brightness-90 = 올리면 밝기 90% (조금 어둡게)
      사용: <button className="admin-btn admin-btn-main"> (admin-btn과 같이) */
   .admin-btn-main {
     @apply border-secondary bg-secondary text-white hover:bg-secondary hover:brightness-90;
   }
 
-  /* 표 안의 작은 버튼 (수정, 삭제)
-     뜻: min-h-9 = 최소 높이 36px
-     사용: <button className="admin-btn admin-btn-small"> (admin-btn과 같이) */
+  /* 작은 버튼 (수정, 삭제, 페이지 번호). 색은 admin-btn 그대로, 크기만 바꿈
+     min-h-9 = 최소 높이 44px → 36px
+     px-3    = 양옆 여백 20px → 12px
+     text-sm = 글자 15px → 14px
+     사용: <button className="admin-btn admin-btn-small"> (admin-btn과 같이)
+     ❌ admin-btn-small만 쓰면 테두리와 배경이 안 나옴 */
   .admin-btn-small {
     @apply min-h-9 px-3 text-sm;
   }
@@ -100,33 +190,48 @@ body {
   /* ===== 표 ===== */
 
   /* 표를 감싸는 둥근 테두리
-     뜻: overflow-x-auto = 화면이 좁으면 표만 옆으로 스크롤
+     overflow-x-auto = 화면이 좁으면 표만 옆으로 스크롤
+     rounded-2xl     = 모서리 16px 둥글게
+     border          = 테두리 1px
+     border-gray-200 = 테두리 색 연한 회색
+     bg-white        = 흰 배경
+     px-5            = 양옆 여백 20px
      사용: <div className="admin-table-box"> 안에 <table> 넣기 */
   .admin-table-box {
     @apply overflow-x-auto rounded-2xl border border-gray-200 bg-white px-5;
   }
 
   /* 표 전체
-     뜻: w-full = 가로 꽉 채움, text-sm = 글자 14px
+     w-full  = 가로 꽉 채움
+     text-sm = 글자 14px
      사용: <table className="admin-table"> (아래 th, td는 자동 적용) */
   .admin-table {
     @apply w-full text-sm;
   }
 
-  /* 표 머리글 칸 (th = table header)
-     뜻: border-b = 아래 선, text-left = 왼쪽 정렬 */
+  /* 표 머리글 칸 (th = table header). admin-table 안의 th는 전부 적용
+     border-b          = 아래 선 1px (b = bottom)
+     border-gray-200   = 선 색 연한 회색
+     px-3 · py-3.5     = 양옆 12px · 위아래 14px
+     text-left         = 왼쪽 정렬 (숫자 칸은 화면에서 text-right로 바꿈)
+     font-semibold     = 조금 굵게
+     whitespace-nowrap = 글자 줄바꿈 안 함
+     text-gray-600     = 회색 글자 */
   .admin-table th {
     @apply border-b border-gray-200 px-3 py-3.5 text-left font-semibold whitespace-nowrap text-gray-600;
   }
 
-  /* 표 내용 칸 (td = table data)
-     뜻: align-middle = 세로 가운데 */
+  /* 표 내용 칸 (td = table data). admin-table 안의 td는 전부 적용
+     border-b        = 아래 선 1px
+     border-gray-200 = 선 색 연한 회색
+     px-3 · py-3     = 양옆 12px · 위아래 12px
+     align-middle    = 세로 가운데 (사진 옆 글자가 가운데로) */
   .admin-table td {
     @apply border-b border-gray-200 px-3 py-3 align-middle;
   }
 
   /* 표 마지막 줄 (tr = table row, last-child = 마지막 것)
-     뜻: border-b-0 = 아래 선 없앰 (바깥 테두리와 겹쳐서) */
+     border-b-0 = 아래 선 없앰 (바깥 테두리와 겹쳐서) */
   .admin-table tbody tr:last-child td {
     @apply border-b-0;
   }
@@ -134,29 +239,58 @@ body {
   /* ===== 입력칸 · 스위치 ===== */
 
   /* 입력칸 이름 + 입력칸 묶음
-     뜻: flex-col = 세로로 쌓기, gap-1.5 = 사이 간격 6px
+     flex · flex-col = 이름 아래에 입력칸이 오게 세로로 쌓기
+     gap-1.5         = 이름과 입력칸 사이 6px
+     text-sm         = 글자 14px
+     font-semibold   = 조금 굵게
      사용: <label className="admin-label">맛 이름 <input /></label> */
   .admin-label {
     @apply flex flex-col gap-1.5 text-sm font-semibold;
   }
 
   /* 입력칸 (input, select, textarea 공통)
-     뜻: w-full = 가로 꽉 채움, border = 테두리
+     min-h-11        = 최소 높이 44px (버튼과 같은 높이)
+     w-full          = 가로 꽉 채움
+     rounded-xl      = 모서리 12px 둥글게
+     border          = 테두리 1px
+     border-gray-300 = 테두리 색 회색
+     bg-white        = 흰 배경
+     px-3            = 양옆 여백 12px
+     text-[15px]     = 글자 15px
+     font-normal     = 보통 굵기 (admin-label 안에서 굵어지는 걸 막음)
      사용: <input className="admin-input" /> */
   .admin-input {
     @apply min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-[15px] font-normal;
   }
 
   /* 표 안의 작은 선택칸 (판매 상태 고르기)
-     뜻: w-auto = 글자 길이만큼만, min-h-9 = 최소 높이 36px
+     min-h-9 = 최소 높이 44px → 36px
+     w-auto  = 가로 꽉 채움 → 글자 길이만큼만
+     px-2.5  = 양옆 여백 12px → 10px
+     text-sm = 글자 15px → 14px
      사용: <select className="admin-input admin-input-small"> (admin-input과 같이) */
   .admin-input-small {
     @apply min-h-9 w-auto px-2.5 text-sm;
   }
 
   /* 켜고 끄는 스위치 (이달의 맛)
-     뜻: appearance-none = 기본 체크박스 모양 지움
-         after = 안의 흰 동그라미, checked = 켜졌을 때 (파란색, 오른쪽으로 이동)
+     [바깥 알약] 체크박스를 알약 모양으로 바꿈
+     appearance-none = 기본 체크박스 모양 지움
+     relative        = 안의 동그라미 위치를 재는 기준
+     h-[22px] · w-10 = 높이 22px · 너비 40px
+     rounded-full    = 끝까지 둥글게
+     bg-gray-400     = 꺼졌을 때 회색
+     cursor-pointer  = 마우스를 올리면 손가락 모양
+     align-middle    = 옆 글자와 세로 가운데 맞춤
+     [안의 흰 동그라미] after: = 태그 없이 CSS로 만든 장식
+     absolute          = 알약 안에서 자리를 직접 정함
+     top · left-[3px]  = 위에서 3px, 왼쪽에서 3px
+     size-4            = 가로·세로 16px
+     rounded-full      = 동그랗게
+     bg-white          = 흰색
+     [켜졌을 때] checked:
+     bg-secondary               = 알약이 파란색
+     after:translate-x-[18px]   = 동그라미가 오른쪽으로 18px 이동
      사용: <input type="checkbox" className="admin-switch" /> */
   .admin-switch {
     @apply relative h-[22px] w-10 cursor-pointer appearance-none align-middle rounded-full bg-gray-400 after:absolute after:top-[3px] after:left-[3px] after:size-4 after:rounded-full after:bg-white checked:bg-secondary checked:after:translate-x-[18px];
@@ -165,27 +299,106 @@ body {
   /* ===== 판매 상태 배지 ===== */
 
   /* 판매 상태 배지 기본 모양 (알약)
-     뜻: rounded-full = 끝까지 둥글게, inline-block = 글자 크기만큼만
-     사용: 아래 색 이름 하나와 같이 (색은 lib/flavor-status.ts에서 골라 줌) */
+     inline-block      = 글자 크기만큼만 차지
+     rounded-full      = 끝까지 둥글게
+     border            = 테두리 1px
+     border-gray-400   = 테두리 색 회색
+     px-2.5 · py-0.5   = 양옆 10px · 위아래 2px
+     text-xs           = 글자 12px
+     whitespace-nowrap = 글자 줄바꿈 안 함
+     사용: 아래 색 이름 하나와 같이 (색은 lib/flavor-status.ts에서 골라 줌)
+           <span className="admin-badge admin-badge-soldout">품절</span> */
   .admin-badge {
     @apply inline-block rounded-full border border-gray-400 px-2.5 py-0.5 text-xs whitespace-nowrap;
   }
 
   /* 판매중 (on sale)
-     뜻: bg-accent = 민트색 */
+     border-accent = 테두리 민트색
+     bg-accent     = 배경 민트색 */
   .admin-badge-onsale {
     @apply border-accent bg-accent;
   }
 
   /* 품절 (sold out)
-     뜻: bg-gray-700 = 진한 회색, text-white = 흰 글자 */
+     border-gray-700 = 테두리 진한 회색
+     bg-gray-700     = 배경 진한 회색
+     text-white      = 흰 글자 */
   .admin-badge-soldout {
     @apply border-gray-700 bg-gray-700 text-white;
   }
 
   /* 숨김 (hidden)
-     뜻: bg-gray-100 = 연한 회색 */
+     border-gray-300 = 테두리 회색
+     bg-gray-100     = 배경 연한 회색
+     text-gray-600   = 회색 글자 */
   .admin-badge-hidden {
     @apply border-gray-300 bg-gray-100 text-gray-600;
+  }
+}
+/* 우주선의 흰색 전구 위에 배치하는 애니메이션 */
+.ufo-light {
+  position: absolute;
+  width: 5.1%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+
+  /* 전구의 중심을 이미지 좌표에 맞춤 */
+  transform: translate(-50%, -50%);
+
+  /* 전구가 꺼져 있을 때의 색상 */
+  background-color: #e6b171;
+
+  /* 2.5초 동안 애니메이션을 반복 */
+  animation: ufo-light-blink 1s ease-in-out infinite;
+}
+
+/* 전구가 켜졌다가 다시 꺼지는 효과 */
+@keyframes ufo-light-blink {
+  0%,
+  24%,
+  100% {
+    background-color: #e6b171;
+    box-shadow: none;
+  }
+
+  10% {
+    background-color: white;
+    box-shadow:
+      0 0 8px white,
+      0 0 18px #fff5bc;
+  }
+}
+
+/* 움직임 최소화 설정을 사용하는 사용자 배려 */
+@media (prefers-reduced-motion: reduce) {
+  .ufo-light {
+    animation: none;
+    background-color: white;
+  }
+}
+/* 미니 아이스크림이 무중력 상태처럼 움직이는 효과 */
+.mini-icecream {
+  /* 1.4초 동안 부드럽게 위아래로 반복 이동 */
+  animation: icecream-float 1.4s ease-in-out infinite;
+}
+
+/* 미니 아이스크림의 단계별 움직임 */
+@keyframes icecream-float {
+  /* 시작과 마지막: 살짝 위로 이동 */
+  0%,
+  100% {
+    transform: translateY(-6px) rotate(-5deg);
+  }
+
+  /* 중간: 아래로 내려오면서 반대 방향으로 기울어짐 */
+  50% {
+    transform: translateY(6px) rotate(5deg);
+  }
+}
+
+/* 움직임 최소화 설정을 사용하는 사용자 배려 */
+@media (prefers-reduced-motion: reduce) {
+  .mini-icecream {
+    animation: none;
   }
 }
