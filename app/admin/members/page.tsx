@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 // PostgresSQL 데이터 베이스와 연결된 객체
 // pool.query()를 사용하여  SQL문을 실행할 수 있음
 import { pool } from "@/lib/db";
+import Link from "next/link";
 
 // DB에서 가져올 회원 정보의 타입을 정의
 // TypeScript에서 데이터의 형태를 미리 지정하면
@@ -22,7 +23,7 @@ type MemberRow = {
 export default async function AdminMemberPage({
   searchParams,
 }: {
-  searcgParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[] }>;
 }) {
   // 관리자 계정인지 확인
   // 일반 회원은 메인 페이지로 이동
@@ -80,12 +81,25 @@ export default async function AdminMemberPage({
           aria-label="회원 이름 또는 이메일 검색"
           className="admin-input max-w-sm"
         />
-        {/*검색 버튼*/}
+        {/* 검색 버튼: 입력한 검색어를 서버로 전달 */}
+        <button type="submit" className="admin-btn admin-btn-main">
+          검색
+        </button>
+        {/* 검색어가 있을 때만 초기화 버튼 표시 */}
+        {keyword && (
+          <Link href="/admin/members" prefetch={false} className="admin-btn">
+            초기화
+          </Link>
+        )}
       </form>
+
       {/* members.length: 조회된 회원 배열의 전체 개수 */}
       {/* text-sm: 작은 글자 크기 적용 */}
       {/* text-gray-600: 회색 글자색 적용 */}
-      <p className="text-sm text-gray-600">전체 {members.length}명</p>
+      {/* 검색어 여부에 따라 전체 회원 수 또는 검색 결과 수 표시 */}
+      <p className="text-sm text-gray-600">
+        {keyword ? "검색 결과" : "전체"} {members.length}명
+      </p>
       {/*회원 목록 테이블을 감싸는 공통 관리자 박스*/}
       <div className="admin-table-box">
         <table className="admin-table">
@@ -98,11 +112,23 @@ export default async function AdminMemberPage({
               <th>전화번호</th>
               <th>권한</th>
               <th>상태</th>
+              <th>상세</th>
             </tr>
           </thead>
 
           {/*tbody:> 실제 회원 정보를 표시하는 영역*/}
           <tbody>
+            {/* 검색 조건에 맞는 회원이 없을 때 안내 메시지 표시 */}
+            {members.length === 0 && (
+              <tr>
+                {/* colSpan={6}: 테이블의 6개 열을 하나로 합침 */}
+                <td colSpan={7} className="py-10 text-center text-gray-400">
+                  {keyword
+                    ? "검색 결과가 없습니다."
+                    : "등록된 회원이 없습니다."}
+                </td>
+              </tr>
+            )}
             {/*DB에서 조화한 회원 배열을 한 명씩 반복*/}
             {members.map((member) => (
               <tr key={member.member_id}>
@@ -129,6 +155,16 @@ export default async function AdminMemberPage({
                     {/* true이면 활성, false이면 비활성으로 표시 */}
                     {member.is_active ? "활성" : "비활성"}
                   </span>
+                </td>
+                {/* 선택한 회원의 상세 정보 페이지로 이동 */}
+                <td>
+                  <Link
+                    href={`/admin/members/${member.member_id}`}
+                    prefetch={false}
+                    className="admin-btn admin-btn-small"
+                  >
+                    상세 보기
+                  </Link>
                 </td>
               </tr>
             ))}

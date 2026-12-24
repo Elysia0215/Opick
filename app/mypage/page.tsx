@@ -16,6 +16,8 @@ import SaveForm from "./saveForm";
 import ReorderButton from "./RecorderButton";
 // 주문 취소 버튼
 import CancelOrderButton from "./CancelOrderButton";
+// 비밀번호 변경 입력 폼
+import ChangePasswordForm from "./ChangePasswordForm";
 
 // DB 주문 상태를 사용자에게 보여줄 한글로 변환
 const orderStatusLabels: Record<string, string> = {
@@ -440,6 +442,16 @@ export default async function Mypage({
                   정보 저장
                 </button>
               </SaveForm>
+            </details>
+            {/* 비밀번호 변경 영역 */}
+            <details className="mt-4">
+              {/* 클릭하면 비밀번호 변경 입력창 펼치기 */}
+              <summary className="cursor-pointer rounded-lg border p-2 text-center">
+                비밀번호 변경
+              </summary>
+
+              {/* 비밀번호 변경 폼 표시 */}
+              <ChangePasswordForm />
             </details>
           </div>
         </section>
