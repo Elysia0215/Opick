@@ -4,6 +4,11 @@
 // → 이 파일은 그중 1단계 "목록"만. 검색은 2단계, 판매 상태 바꾸기는 3단계
 
 //추가
+import Image from "next/image"; // 사진 크기를 줄여서 빨리보여줌
+
+import Form from "next/form"; // 새로고침 없이 검색하는 폼
+
+//추가
 import Link from "next/link"; // link 연결, 새로고침 없이 이동하는 링크
 
 import { pool } from "@/lib/db"; //DB연결 묶음
@@ -24,22 +29,93 @@ type FlavorRow = Pick<
   | "calories"
   | "flavor_status"
   | "is_monthly"
+  | "image_url" // 사진 주소
+  | "sugar_g" // 당류
+  | "protein_g" // 단백질
 >;
 
-// 한 t PAGE_SIZE = 10;
+// 한 페이지 보여 줄 개수
+const PAGE_SIZE = 10;
 
-export default async function AdminFlavorsPage() {
+// ───── 화면 ─────
+// searchParams - 주소 뒤 ? 값을 받음
+export default async function AdminFlavorsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; page?: string }>; //q? 없을수도 있음
+}) {
   // 관리자 페이지는 무조건 권한 확인, !일시 다른 화면으로
   await requireAdmin();
   // 결과에서 rows 꺼내, flavors로 씀
-  const { rows: flavors } = await pool.query<FlavorRow>(
-    "SELECT flavor_id, flavor_name, category, calories, flavor_status,is_monthly FROM flavors ORDER BY release_order DESC NULLS LAST",
+
+  //q 바꾸기, page 추가
+  const { q = "", page } = await searchParams; //q가 없으면 비늘자, 있으면 q를 꺼냄
+  const keyword = q.trim(); // 앞 뒤 빈칸 지움
+
+  //추가 -flavor DB 불러오기
+  const { rows: countRows } = await pool.query<{ total: number }>(
+    `SELECT COUNT(*)::int AS total FROM flavors WHERE flavor_name ILIKE '%'|| $1 || '%'`,
+    [keyword],
   );
+
+  //전체 total ,totalPages
+  const total = countRows[0].total;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE)); //ceil 올림, 음수 나오면 숫자1로 페이지 보냄
+
+  //  숫자로 페이지 변환, 숫자 아님 1
+  const requestedPage = Math.trunc(Number(page)) || 1;
+
+  //이상한페이지 막음 - 토탈보다는 작고, 요청페이지가 음수 이하 안됙[
+  const currentPage = Math.min(Math.max(requestedPage, 1), totalPages);
+
+  // LIMIT  $2 = 몇 개 가져올지 (10)
+  // OFFSET $3 = 몇 개 건너뛸지 (2페이지 → (2 - 1) × 10 = 10개)
+  const { rows: flavors } = await pool.query<FlavorRow>(
+    "SELECT flavor_id, flavor_name, category, calories, flavor_status,is_monthly, image_url, sugar_g, protein_g FROM flavors WHERE flavor_name ILIKE '%'|| $1 ||'%' ORDER BY release_order DESC NULLS LAST, flavor_id DESC LIMIT $2 OFFSET $3",
+    [keyword, PAGE_SIZE, (currentPage - 1) * PAGE_SIZE],
+  );
+
+  //번호를 누르면 갈 주소
+  // pageHref(2)  → ?page=2
+  // 검색 중이면  → ?q=초코&page=2
+  const pageHref = (pageNumber: number) => ({
+    pathname: "/admin/flavors",
+    query: keyword ? { q: keyword, page: pageNumber } : { page: pageNumber },
+  });
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="admin-title">맛 관리</h1>
-      <p className="text-sm text-gray-600">전체 {flavors.length}개 </p>
+
+      {/* 맛관리 검색 */}
+      {/* 새로고침form, 없이 Form */}
+      <Form action="/admin/flavors" className="flex gap-2">
+        <input
+          key={keyword}
+          type="search" // 검색용 폼(지우기 버튼 나옴)
+          name="q" // 주소 위 ? 붙을 이름
+          defaultValue={keyword} // 처음 들어있는 글자(검색뒤에도 남아있게)
+          placeholder="맛 이름" //비워있을때 보이는 연한 글자
+          aria-label="맛 이름 검색" // 화면 프로그램 라벨
+          className="admin-input max-w-xs" //최대너비 320px
+        />
+        {/* 제출 버튼 */}
+        {/* 앞 && 뒤 = 앞이 맞을 때만 뒤를 보여 줌 → 검색 중일 때만 [전체 보기]가 보임 */}
+        {/* href에 ?q 없으면 검색이 풀리고 전체 보기로 나옴 */}
+        <button type="submit" className="admin-btn">
+          검색
+        </button>
+        {keyword && (
+          <Link href={"/admin/flavors"} className="admin-btn">
+            전체 보기
+          </Link>
+        )}
+      </Form>
+
+      <p className="text-sm text-gray-600">
+        {/* 조건 ? A : B → 검색 중이면 "초코" 검색 결과 1개, 아니면 전체 38개 */}
+        {keyword ? `"${keyword}"의 검색결과` : "전체"} {total}개
+      </p>
 
       <div className="admin-table-box">
         <table className="admin-table">
@@ -82,9 +158,40 @@ export default async function AdminFlavorsPage() {
                 </tr>
               );
             })}
+            {/* 찾은 맛이 0개일 때만 안내 한 줄을 보여 줌 */}
+            {flavors.length === 0 && (
+              <tr>
+                <td colSpan={5}>찾는 맛이 없어요.</td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
+
+      <nav
+        aria-label="페이지 번호"
+        className="
+        flex
+        justify-center
+        gap-2"
+      >
+        {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+          (pageNumber) => (
+            <Link
+              key={pageNumber}
+              href={pageHref(pageNumber)}
+              aria-current={pageNumber === currentPage ? "page" : undefined}
+              className={`admin-btn admin-btn-small ${
+                pageNumber === currentPage
+                  ? "border-primary bg-primary text-white hover:bg-primary"
+                  : ""
+              }`}
+            >
+              {pageNumber}
+            </Link>
+          ),
+        )}
+      </nav>
     </div>
   );
 }
