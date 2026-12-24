@@ -18,21 +18,40 @@ type MemberRow = {
 };
 
 // 관리자 회원 관리 페이지
-export default async function AdminMemberPage() {
+// searchParams: URL에 포함된 검색 조건을 전달 받음
+export default async function AdminMemberPage({
+  searchParams,
+}: {
+  searcgParams: Promise<{ q?: string | string[] }>;
+}) {
   // 관리자 계정인지 확인
   // 일반 회원은 메인 페이지로 이동
   // 비로그인 사용자는 로그인 페이지로 이동
   await requireAdmin();
+  // URL에 전달된 검색어 가져오기
+  const { q } = await searchParams;
+  // 문자열이 경우 앞뒤 공백 제거
+  // 검색어가 없으면 빈 문자열로 설정
+  const keyword = typeof q === "string" ? q.trim() : "";
   // 관리자 권환 확인 후 데이터베이스에서 회원 정보 조회
   // pool.query<MemberRow>: 조회 결과의 데이터 타입을 MemberRow로 지정
   // await: 데이터베이스 조회가 끝날 때까지 기다림
   // rows: SQL 문을 실행하여 가져온 데이터 목록
   // rows: members -> rows라는 결과를 members라는 변수명으로 사용
+
+  // 검색어가 있으면 이름 또 는 이메일에 검색어가 포함된 회원 조회
+  // 검색어가 없으면 전체 회원 조회
   const { rows: members } = await pool.query<MemberRow>(
     `SELECT member_id, member_name, email,
                 phone, role, is_active
         FROM members
+        WHERE (
+          $1::text = ''
+          OR member_name ILIKE '%' || $1 || '%'
+          OR email ILIKE '%' || $1 || '%'
+          )
         ORDER BY member_id DESC`,
+    [keyword],
   );
 
   // 2. 관리자에게 보여줄 화면 반환
@@ -46,10 +65,76 @@ export default async function AdminMemberPage() {
       {/*관리자 공통 제목 스타일 적용(global.css)*/}
       {/* 기존 관리자 페이지와 글자 크기 및 굵기를 통일 */}
       <h1 className="admin-title">회원 관리</h1>
+      {/*회원 이름 및 이메일 검색 영역*/}
+      <form
+        action="/admin/members"
+        method="get"
+        className="flex items-center gap-2"
+      >
+        {/* name="q": 검색어를 URL의 q: 값으로 전달*/}
+        <input
+          type="search"
+          name="q"
+          defaultValue={keyword}
+          placeholder="이름 또는 이메일 검색"
+          aria-label="회원 이름 또는 이메일 검색"
+          className="admin-input max-w-sm"
+        />
+        {/*검색 버튼*/}
+      </form>
       {/* members.length: 조회된 회원 배열의 전체 개수 */}
       {/* text-sm: 작은 글자 크기 적용 */}
       {/* text-gray-600: 회색 글자색 적용 */}
       <p className="text-sm text-gray-600">전체 {members.length}명</p>
+      {/*회원 목록 테이블을 감싸는 공통 관리자 박스*/}
+      <div className="admin-table-box">
+        <table className="admin-table">
+          {/*thead: 테이블의 제목 영역*/}
+          <thead>
+            <tr>
+              <th>회원번호</th>
+              <th>이름</th>
+              <th>이메일</th>
+              <th>전화번호</th>
+              <th>권한</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+
+          {/*tbody:> 실제 회원 정보를 표시하는 영역*/}
+          <tbody>
+            {/*DB에서 조화한 회원 배열을 한 명씩 반복*/}
+            {members.map((member) => (
+              <tr key={member.member_id}>
+                {/*회원고유번호*/}
+                <td>{member.member_id}</td>
+                {/*회원기본정보*/}
+                <td>{member.member_name}</td>
+                <td>{member.email}</td>
+                {/*전화번호가 없으면 - 표시*/}
+                <td>{member.phone ?? "-"}</td>
+                {/* 회원 권한에 따라 관리자 또는 일반 회원 표시 */}
+                <td>{member.role === "admin" ? "관리자" : "일반 회원"}</td>
+
+                {/* 회원 계정의 활성화 상태 표시 */}
+                <td>
+                  <span
+                    className={`inline-flex rounded-full px-3 py-1
+                                text-xs font-semibold ${
+                                  member.is_active
+                                    ? "bg-emerald-100 text-emerald-700"
+                                    : "bg-gray-100 text-gray-500"
+                                }`}
+                  >
+                    {/* true이면 활성, false이면 비활성으로 표시 */}
+                    {member.is_active ? "활성" : "비활성"}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

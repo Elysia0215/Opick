@@ -11,16 +11,16 @@ export default async function Header() {
   return (
     <header className="sticky top-0 z-50 flex items-center bg-white px-10 py-5 shadow-sm">
       {/*로고 클릭 시 메인 페이지로 이동*/}
-      <Link href="/" className="flex items-center gap-2">
-        {/*아이스크림 로고 이미지*/}
+      {/* 공통 브랜드 로고: 클릭하면 메인 페이지로 이동 */}
+      <Link href="/" className="flex shrink-0 items-center">
+        {/* OPICK 우주선 캐릭터와 브랜드 글자가 포함된 로고 */}
         <Image
-          src="/logo.png"
-          alt="OPICK 아이스크림 로고"
-          width={45}
-          height={78}
+          src="/ice.logo.png"
+          alt="OPICK 로고"
+          width={2172}
+          height={724}
+          className="h-16 w-auto object-contain"
         />
-        {/*브랜드 이름*/}
-        <span className="text-3xl font-bold text-primary">OPICK</span>
       </Link>
 
       {/* 가운데 메뉴 */}
