@@ -13,6 +13,10 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
+// 필터 상자 모양 (체크하면 분홍 테두리)
+const FILTER_BOX =
+  "inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 font-medium text-gray-800 transition hover:border-pink-300 has-checked:border-pink-400 has-checked:bg-pink-50";
+
 const PAGE_SIZE = 9; // 한 페이지 9개 (3개 × 3줄)
 
 type FlavorListProps = {
@@ -41,7 +45,7 @@ const sortFlavors = (flavors: Flavor[], sortKey: SortKey): Flavor[] => {
 };
 
 export default function FlavorList({ flavors, keyword }: FlavorListProps) {
-  const [allergen, setAllergen] = useState("");
+  const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]); // 뺄 알레르기 여러 개
   const [sortKey, setSortKey] = useState<SortKey>("latest");
   const [page, setPage] = useState(1);
   const [categoryId, setCategoryId] = useState<FlavorCategoryId>("all");
@@ -55,7 +59,7 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
     {
       keyword,
       categoryId,
-      excludedAllergen: allergen,
+      excludedAllergen: "", // 여러 개 빼기는 아래 visible 에서 (공통 필터는 하나만 받음)
       lowSugarOnly: onlyLowSugar,
       highProteinOnly: onlyHighProtein,
     },
@@ -68,9 +72,12 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
       protein: flavor.protein_g,
     }),
   );
-  const visible = hideSoldOut
-    ? filtered.filter((f) => f.flavor_status !== "sold_out")
-    : filtered;
+  // 품절 빼기 · 고른 알레르기가 하나라도 들어 있으면 빼기
+  const visible = filtered.filter(
+    (f) =>
+      !(hideSoldOut && f.flavor_status === "sold_out") &&
+      !f.allergens.some((a) => excludedAllergens.includes(a)),
+  );
   // 2. 정렬
   const sorted = sortFlavors(visible, sortKey);
 
@@ -105,33 +112,94 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
         ))}
       </div>
 
-      {/* 알레르기 빼기 · 정렬 (한 줄) */}
-      <div className="ml-2 flex flex-wrap items-center gap-4">
-        <label className="inline-flex items-center gap-2 text-sm">
-          제외
-          <select
-            className="rounded-lg border px-2 py-1"
-            aria-label="제외할 알레르기"
-            value={allergen}
-            onChange={(e) => {
-              setAllergen(e.target.value);
+      {/* 필터: 저당만 · 고단백만 · 품절 빼기 · 알레르기 빼기 (둥근 상자) */}
+      <div className="mt-4 flex flex-wrap gap-3">
+        <label className={FILTER_BOX}>
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-pink-500"
+            checked={onlyLowSugar}
+            onChange={(event) => {
+              setOnlyLowSugar(event.target.checked);
               setPage(1);
             }}
-          >
-            <option value="">제외 안 함</option>
-            {/* 우유는 모든 맛에 있어서 뺌 */}
-            {ALLERGENS.filter((a) => a !== "우유").map((base) => (
-              <option key={base} value={base}>
-                {base}
-              </option>
-            ))}
-          </select>
+          />
+          저당만
         </label>
+        <label className={FILTER_BOX}>
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-pink-500"
+            checked={onlyHighProtein}
+            onChange={(event) => {
+              setOnlyHighProtein(event.target.checked);
+              setPage(1);
+            }}
+          />
+          고단백만
+        </label>
+        <label className={FILTER_BOX}>
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-pink-500"
+            checked={hideSoldOut}
+            onChange={(event) => {
+              sethideSoldOut(event.target.checked);
+              setPage(1);
+            }}
+          />
+          품절 빼기
+        </label>
+        {/* 알레르기 빼기: 누르면 체크박스 상자가 열림 (details · summary) */}
+        <details className="relative">
+          <summary
+            className={`${FILTER_BOX} list-none ${excludedAllergens.length > 0 ? "border-pink-400 bg-pink-50" : ""}`}
+          >
+            알레르기 빼기
+            {excludedAllergens.length > 0 && (
+              <span className="font-bold text-pink-600">
+                {excludedAllergens.length}
+              </span>
+            )}
+            <span aria-hidden="true">⌄</span>
+          </summary>
+          <div className="absolute z-10 mt-2 w-72 rounded-2xl border border-gray-200 bg-white p-4 shadow-lg">
+            <p className="mb-3 font-bold">제외할 알레르기 선택</p>
+            <div className="grid grid-cols-2 gap-2">
+              {/* 우유는 모든 맛에 있어서 뺌 */}
+              {ALLERGENS.filter((a) => a !== "우유").map((base) => (
+                <label key={base} className={FILTER_BOX}>
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-pink-500"
+                    checked={excludedAllergens.includes(base)}
+                    onChange={(event) => {
+                      setExcludedAllergens((prev) =>
+                        event.target.checked
+                          ? [...prev, base]
+                          : prev.filter((x) => x !== base),
+                      );
+                      setPage(1);
+                    }}
+                  />
+                  {base}
+                </label>
+              ))}
+            </div>
+          </div>
+        </details>
+      </div>
 
-        <label className="inline-flex items-center gap-2 text-sm">
+      {/* 총 개수 (왼쪽) · 정렬 (오른쪽) */}
+      <div className="my-5 flex items-center justify-between">
+        <p className="text-sm text-gray-700">
+          {keyword.trim() !== "" && `'${keyword.trim()}' 검색 결과 `}총{" "}
+          <span className="font-bold text-pink-600">{sorted.length}개</span>
+        </p>
+        <label className="inline-flex items-center gap-2 text-sm text-gray-600">
           정렬
           <select
-            className="rounded-lg border px-2 py-1"
+            className="rounded-lg border border-gray-200 px-2 py-1"
             aria-label="정렬"
             value={sortKey}
             onChange={(s) => {
@@ -148,49 +216,6 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
         </label>
       </div>
 
-      {/* 저당 · 고단백 */}
-      <div className="my-3 flex flex-wrap gap-3 ml-2">
-        <span className="border rounded-2xl px-3 py-1">
-          {keyword.trim() !== "" && `'${keyword.trim()}' 검색 결과 `}총{" "}
-          <span className="font-bold text-pink-600">{sorted.length}개</span>
-        </span>
-        <label className="inline-flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={onlyLowSugar}
-            onChange={(event) => {
-              setOnlyLowSugar(event.target.checked);
-              setPage(1);
-            }}
-          />
-          저당만 보기
-        </label>
-        <label className="inline-flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={onlyHighProtein}
-            onChange={(event) => {
-              setOnlyHighProtein(event.target.checked);
-              setPage(1);
-            }}
-          />
-          고단백만 보기
-        </label>
-        <label className="inline-flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={hideSoldOut}
-            onChange={(event) => {
-              sethideSoldOut(event.target.checked);
-              setPage(1);
-            }}
-          />
-          품절 상품 빼기
-        </label>
-      </div>
-
-      {/* 할 일: 검색 결과 개수 줄 ('초코' 검색 결과 12개) */}
-
       {/* 결과 없음 (할 일: 안내 글 2줄 · [필터 초기화]) | 맛 카드 */}
       {sorted.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16">
@@ -205,61 +230,65 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
             <li key={fla.flavor_id}>
               <Link
                 href={`/flavors/${fla.flavor_id}`}
-                className={`group flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:border-pink-300 ${
-                  fla.flavor_status === "sold_out"
-                    ? "opacity-50 bg-gray-100"
-                    : ""
+                className={`group flex h-full flex-col rounded-3xl border border-gray-200 bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg ${
+                  fla.flavor_status === "sold_out" ? "opacity-50" : ""
                 }`}
               >
-                <Image
-                  className="self-center transition duration-300 group-hover:scale-120"
-                  src={fla.image_url}
-                  alt={`${fla.flavor_name} 이미지`}
-                  width={120}
-                  height={120}
-                />
+                {/* 사진 (회색 상자 가운데) */}
+                <div className="flex h-48 items-center justify-center rounded-2xl bg-gray-100">
+                  <Image
+                    className="transition duration-300 group-hover:scale-110"
+                    src={fla.image_url}
+                    alt={`${fla.flavor_name} 이미지`}
+                    width={140}
+                    height={140}
+                  />
+                </div>
+
                 {/* 맛 이름 + 품절이면 [품절] 배지 */}
-                <div className="flex items-center gap-2 bg-amber-50">
-                  <p className="text-lg font-bold text-pink-600">
+                <div className="mt-5 flex items-center gap-2">
+                  <p className="text-lg font-bold text-gray-900">
                     {fla.flavor_name}
                   </p>
                   {fla.flavor_status === "sold_out" && (
-                    <span className="rounded-full bg-gray-700 px-2 py-1 text-xs text-white">
+                    <span className="rounded-full bg-gray-700 px-2 py-0.5 text-xs text-white">
                       품절
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-gray-400">{fla.name_en}</p>
-                <p className="mb-4">{fla.calories} kcal</p>
+                <p className="text-sm uppercase text-gray-500">{fla.name_en}</p>
 
-                {/* 저당 · 고단백 배지 */}
-                <div className="flex gap-1">
+                {/* 칼로리 + 저당 · 고단백 배지 */}
+                <div className="mb-6 mt-3 flex items-center gap-2">
+                  <p className="font-bold text-gray-900">{fla.calories} kcal</p>
                   {fla.sugar_g <= SUGAR_MAX && (
-                    <span className=" rounded-full px-2 text-xs bg-amber-100">
+                    <span className="rounded-full bg-amber-100 px-2 text-xs">
                       저당
                     </span>
                   )}
                   {fla.protein_g >= PROTEIN_MIN && (
-                    <span className=" rounded-full px-2 text-xs bg-cyan-100">
+                    <span className="rounded-full bg-cyan-100 px-2 text-xs">
                       고단백
                     </span>
                   )}
                 </div>
 
-                {/* 재료 · 알레르기 (카드 맨 아래) */}
-                <div className="flex flex-col mt-auto">
-                  <p className="text-sm">
-                    재료:
-                    {fla.ingredients.map((item) => (
-                      <span key={item}>{item} </span>
-                    ))}
-                  </p>
-                  {fla.allergens.length > 0 && (
-                    <p className="mt-0.5 text-sm bg-red-100">
-                      알레르기: {fla.allergens.join(", ")}
-                    </p>
-                  )}
-                </div>
+                {/* 알레르기 (카드 맨 아래 · 위에 선) */}
+                <p className="mt-auto flex items-center gap-2 border-t border-gray-200 pt-4 text-sm text-gray-600">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    className="h-5 w-5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  >
+                    <circle cx="10" cy="10" r="8" />
+                    <path d="M10 6v5M10 14h.01" strokeLinecap="round" />
+                  </svg>
+                  알레르기:{" "}
+                  {fla.allergens.length > 0 ? fla.allergens.join(", ") : "없음"}
+                </p>
               </Link>
             </li>
           ))}
