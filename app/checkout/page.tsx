@@ -20,7 +20,12 @@ export default async function CheckoutPage({
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-10">
       <h1 className="text-2xl font-bold">주문서·결제</h1>
-      <CheckoutPreview key={memberId} memberId={memberId} catalog={catalog} selectedKeys={selectedKeys} />
+      <CheckoutPreview
+        key={memberId}
+        memberId={memberId}
+        catalog={catalog}
+        selectedKeys={selectedKeys}
+      />
     </main>
   );
 }
