@@ -9,6 +9,7 @@ import { pool } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+// 무게감 영어 → 한글
 function weightLabel(weight: string) {
   if (weight === "light") return "가벼움";
   if (weight === "heavy") return "무거움";
@@ -39,6 +40,8 @@ export default async function FlavorDetailPage({
   // 6. 시작 가격 = 제일 싼 사이즈 가격
   const { sizes } = await getSizeAndContainerOptions();
   const startPrice = Math.min(...sizes.map((s) => s.price));
+
+  // 7. 이 맛의 취향 태그 (달콤 · 상큼 …)
   const { rows: tagRows } = await pool.query<{ tag_name: string }>(
     `SELECT t.tag_name
     FROM flavor_tags ft
@@ -49,8 +52,17 @@ export default async function FlavorDetailPage({
   );
   const tags = tagRows.map((r) => r.tag_name);
 
-  // 8. 화면 그리기
-  //    ㅇ사진 · 이름 + 배지 · 설명 · 가격 + 주문 버튼 · 성분표 · 원물 · 무게감 · 알레르기
+  // 8. 성분표 5줄 (map 으로 그리려고 배열로)
+  const nutritionRows = [
+    { label: "칼로리", value: `${flavor.calories}kcal` },
+    { label: "당류", value: `${flavor.sugar_g}g` },
+    { label: "단백질", value: `${flavor.protein_g}g` },
+    { label: "포화지방", value: `${flavor.saturated_fat_g}g` },
+    { label: "나트륨", value: `${flavor.sodium_mg}mg` },
+  ];
+
+  // 9. 화면 그리기
+  //    사진 | 이름 + 배지 · 태그 · 설명 · 가격 + 주문 버튼 · 성분표 · 원물 · 무게감 · 알레르기
   return (
     <div className="flex items-start gap-12 p-10">
       <Image
@@ -77,7 +89,7 @@ export default async function FlavorDetailPage({
         </div>
         <p className="text-sm text-gray-400">{flavor.name_en}</p>
         {tags.length > 0 && (
-          <div>
+          <div className="flex gap-2">
             {tags.map((tag) => (
               <span
                 key={tag}
@@ -114,6 +126,44 @@ export default async function FlavorDetailPage({
             </Link>
           )}
         </div>
+
+        {/* 성분표 (115g 기준) */}
+        <section className="max-w-xl">
+          <h2 className="mb-2 font-bold">
+            성분표{" "}
+            <span className="text-sm font-normal text-gray-400">
+              (115g 기준)
+            </span>
+          </h2>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-2xl border border-gray-200 p-4 text-sm">
+            {nutritionRows.map((row) => (
+              <div key={row.label} className="flex justify-between">
+                <dt className="text-gray-500">{row.label}</dt>
+                <dd className="font-semibold">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* 원물 · 무게감 · 알레르기 */}
+        <dl className="flex max-w-xl flex-col gap-2 text-sm">
+          <div className="flex gap-3">
+            <dt className="w-16 shrink-0 text-gray-500">원물</dt>
+            <dd>{flavor.ingredients.join(", ")}</dd>
+          </div>
+          <div className="flex gap-3">
+            <dt className="w-16 shrink-0 text-gray-500">무게감</dt>
+            <dd>{weightLabel(flavor.weight)}</dd>
+          </div>
+          <div className="flex gap-3">
+            <dt className="w-16 shrink-0 text-gray-500">알레르기</dt>
+            <dd className="rounded bg-red-100 px-2 text-red-700">
+              {flavor.allergens.length > 0
+                ? flavor.allergens.join(", ")
+                : "없음"}
+            </dd>
+          </div>
+        </dl>
       </div>
     </div>
   );
