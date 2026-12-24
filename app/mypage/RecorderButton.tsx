@@ -4,7 +4,7 @@
 
 // 로딩 상태를 관리하는 함수
 import { useState } from "react";
-
+import { useToast } from "@/app/components/ToastProvider";
 // 다른 페이지로 이동하는 기능
 import { useRouter } from "next/navigation";
 
@@ -23,7 +23,8 @@ export default function ReorderButton({ orderId }: { orderId: number }) {
 
   // 재주문 처리 중인지 확인
   const [loading, setLoading] = useState(false);
-
+  // 공통 토스트 알림 기능 가져오기
+  const showToast = useToast();
   // 버튼 클릭 시 실행되는 함수
   async function handleReorder() {
     // 중복 클릭 방지
@@ -46,14 +47,17 @@ export default function ReorderButton({ orderId }: { orderId: number }) {
         );
       });
 
-      // 3. 장바구니 저장 완료 알림
-      alert("장바구니에 담았습니다.");
+      // 장바구니 담기 성공 알림
+      showToast("장바구니에 담았습니다.", "success");
 
       // 4. 장바구니 페이지로 이동
       router.push("/cart");
     } catch {
-      // 품절, DB 오류, 저장 오류 등이 발생한 경우
-      alert("다시 담을 수 없습니다. 상품 판매 상태를 확인해주세요.");
+      // 품절 또는 장바구니 담기 실패 알림
+      showToast(
+        "다시 담을 수 없습니다. 상품 판매 상태를 확인해주세요.",
+        "error",
+      );
     } finally {
       // 성공하거나 실패해도 로딩 상태 종료
       setLoading(false);

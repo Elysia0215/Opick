@@ -202,7 +202,103 @@ export async function updateProfile(formData: FormData) {
   // 변경된 회원 정보 화면에 반영
   revalidatePath("/mypage");
 }
+// 로그인한 회원의 비밀번호 변경 함수
+export async function changePassword(formData: FormData) {
+  // 1. 현재 로그인한 회원 확인
+  const user = await getCurrentUser();
 
+  if (!user) {
+    return {
+      success: false,
+      message: "로그인이 필요합니다.",
+    };
+  }
+
+  // 2. 입력한 비밀번호 정보 가져오기
+  const currentPassword = String(formData.get("currentPassword") ?? "");
+  const newPassword = String(formData.get("newPassword") ?? "");
+  const passwordConfirm = String(formData.get("passwordConfirm") ?? "");
+
+  // 3. 필수 입력값 및 비밀번호 확인
+  if (!currentPassword || newPassword !== passwordConfirm) {
+    return {
+      success: false,
+      message: "비밀번호 입력값을 확인해주세요.",
+    };
+  }
+
+  // 4. 기존 회원가입과 동일한 비밀번호 조건 적용
+  // 영문, 숫자 포함 8자 이상 및 bcrypt 길이 제한 검사
+  if (
+    newPassword.length < 8 ||
+    !/[a-zA-Z]/.test(newPassword) ||
+    !/[0-9]/.test(newPassword) ||
+    bcrypt.truncates(newPassword)
+  ) {
+    return {
+      success: false,
+      message: "영문과 숫자를 포함하여 8자 이상, 72바이트 이하로 입력해주세요.",
+    };
+  }
+
+  // 5. 기존 비밀번호와 동일한지 확인
+  if (currentPassword === newPassword) {
+    return {
+      success: false,
+      message: "기존 비밀번호와 다른 비밀번호를 입력해주세요.",
+    };
+  }
+
+  // 6. 로그인한 회원의 기존 비밀번호 조회
+  const { rows } = await pool.query(
+    `SELECT password FROM members
+     WHERE member_id = $1
+       AND is_active = true`,
+    [user.member_id],
+  );
+
+  const member = rows[0];
+
+  // 7. DB에 저장된 비밀번호와 입력한 비밀번호 비교
+  if (
+    !member ||
+    bcrypt.truncates(currentPassword) ||
+    !(await bcrypt.compare(currentPassword, member.password))
+  ) {
+    return {
+      success: false,
+      message: "현재 비밀번호가 일치하지 않습니다.",
+    };
+  }
+
+  // 8. 새 비밀번호를 해시 처리
+  // 회원가입과 동일한 bcrypt 설정 사용
+  const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+  // 9. 로그인한 회원의 비밀번호만 변경
+  // 동시에 다른 요청에서 변경된 경우 덮어쓰지 않도록 검사
+  const result = await pool.query(
+    `UPDATE members
+     SET password = $1
+     WHERE member_id = $2
+       AND is_active = true
+       AND password = $3`,
+    [hashedPassword, user.member_id, member.password],
+  );
+
+  // 10. 실제 변경 여부 확인
+  if (result.rowCount !== 1) {
+    return {
+      success: false,
+      message: "비밀번호 변경에 실패했습니다.",
+    };
+  }
+
+  return {
+    success: true,
+    message: "비밀번호가 변경되었습니다.",
+  };
+}
 {
   /*
     1. 로그인 회원 확인
