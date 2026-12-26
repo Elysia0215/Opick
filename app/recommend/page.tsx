@@ -5,6 +5,7 @@ import { getSizeAndContainerOptions } from "@/lib/order-catalog";
 import Image from "next/image";
 import { getFlavorCatalog } from "@/lib/flavor-catalog";
 import Link from "next/link";
+import { makeOrderQuery } from "@/features/order/order-options";
 
 export const dynamic = "force-dynamic";
 
@@ -61,52 +62,79 @@ export default async function RecommendPage() {
             .filter((l) => l.recommended_menu_id === menu.recommended_menu_id)
             .map((l) => l.flavor_id);
           const flavors = allFlavors.filter((f) => ids.includes(f.flavor_id));
+
+          if (flavors.length !== 3) return null;
+
           const totalCalories = flavors.reduce((sum, f) => sum + f.calories, 0);
+          // 품절 맛이 없을 때만 담기 주소 만들기 (상세 화면 [담기]와 같은 주소)
+          const hasSoldOut = flavors.some(
+            (f) => f.flavor_status === "sold_out",
+          );
+          const orderHref =
+            !hasSoldOut && size
+              ? `/order/toppings?${makeOrderQuery(size.id, container?.id ?? null, ids)}`
+              : null;
 
           return (
-            <li key={menu.recommended_menu_id}>
-              <Link
-                href={`/recommend/${menu.recommended_menu_id}`}
-                className="flex h-full flex-col rounded-3xl border border-gray-200 bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg"
-              >
-                {/* 맛 3개 사진 */}
-                <div className="flex h-40 items-center justify-center gap-1 rounded-2xl bg-gray-100">
-                  {flavors.map((f) => (
-                    <Image
-                      key={f.flavor_id}
-                      src={f.image_url}
-                      alt={`${f.flavor_name} 이미지`}
-                      width={80}
-                      height={80}
-                    />
-                  ))}
-                </div>
+            <li
+              key={menu.recommended_menu_id}
+              className="flex h-full flex-col rounded-3xl border border-gray-200 bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg"
+            >
+              {/* 맛 3개 사진 */}
+              <div className="flex h-40 items-center justify-center gap-1 rounded-2xl bg-gray-100">
+                {flavors.map((f) => (
+                  <Image
+                    key={f.flavor_id}
+                    src={f.image_url}
+                    alt={`${f.flavor_name} 이미지`}
+                    width={80}
+                    height={80}
+                  />
+                ))}
+              </div>
 
-                {/* 이름 · 설명 · 맛 이름 · 사이즈와 용기 */}
-                <p className="mt-5 text-lg font-bold">
-                  {menu.recommended_menu_name}
-                </p>
-                <p className="text-sm text-gray-500">{menu.description}</p>
-                <p className="mt-3 text-sm">
-                  {flavors.map((f) => f.flavor_name).join(" · ")}
-                </p>
-                <p className="text-sm text-gray-600">
-                  {size?.name ?? "-"} • {container?.name ?? "핸드팩"}
-                </p>
+              {/* 이름 · 설명 · 맛 이름 · 사이즈와 용기 */}
+              <p className="mt-5 text-lg font-bold">
+                {menu.recommended_menu_name}
+              </p>
+              <p className="text-sm text-gray-500">{menu.description}</p>
+              <p className="mt-3 text-sm">
+                {flavors.map((f) => f.flavor_name).join(" · ")}
+              </p>
+              <p className="text-sm text-gray-600">
+                {size?.name ?? "-"} • {container?.name ?? "핸드팩"}
+              </p>
 
-                {/* 합계 · 가격 (카드 맨 아래) */}
-                <div className="mt-auto flex items-end justify-between border-t border-gray-200 pt-4">
-                  <span className="text-sm text-gray-600">
-                    합계 {totalCalories}kcal
-                  </span>
-                  <span className="text-lg font-bold">
-                    {price.toLocaleString()}원
-                  </span>
-                </div>
-                <span className="mt-4 rounded-lg bg-pink-500 py-2 text-center text-sm font-semibold text-white">
-                  자세히
+              {/* 합계 · 가격 (카드 맨 아래) */}
+              <div className="mt-auto flex items-end justify-between border-t border-gray-200 pt-4">
+                <span className="text-sm text-gray-600">
+                  합계 {totalCalories}kcal
                 </span>
-              </Link>
+                <span className="text-lg font-bold">
+                  {price.toLocaleString()}원
+                </span>
+              </div>
+              {/* 버튼 2개: 자세히 | 담기 */}
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <Link
+                  href={`/recommend/${menu.recommended_menu_id}`}
+                  className="rounded-lg border border-gray-200 py-2 text-center text-sm font-semibold hover:bg-gray-50"
+                >
+                  자세히
+                </Link>
+                {orderHref ? (
+                  <Link
+                    href={orderHref}
+                    className="rounded-lg bg-pink-500 py-2 text-center text-sm font-semibold text-white hover:bg-pink-600"
+                  >
+                    담기
+                  </Link>
+                ) : (
+                  <span className="rounded-lg bg-gray-100 py-2 text-center text-sm text-gray-400">
+                    품절
+                  </span>
+                )}
+              </div>
             </li>
           );
         })}

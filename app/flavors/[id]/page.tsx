@@ -64,7 +64,7 @@ export default async function FlavorDetailPage({
   // 9. 화면 그리기
   //    사진 | 이름 + 배지 · 태그 · 설명 · 가격 + 주문 버튼 · 성분표 · 원물 · 무게감 · 알레르기
   return (
-    <div className="flex items-start gap-12 p-10">
+    <div className="mx-auto flex max-w-6xl items-start gap-12 p-10">
       <Image
         src={flavor.image_url}
         alt={`${flavor.flavor_name} 이미지`}
@@ -120,7 +120,7 @@ export default async function FlavorDetailPage({
           ) : (
             <Link
               href={`/order?flavorId=${flavor.flavor_id}`}
-              className="rounded-lg bg-pink-300 py-3 text-center font-semibold text-white hover:bg-pink-600"
+              className="rounded-lg bg-pink-500 py-3 text-center font-semibold text-white hover:bg-pink-600"
             >
               이 맛으로 주문하기
             </Link>
