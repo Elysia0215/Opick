@@ -23,6 +23,9 @@ import CategoryChart from "./_dashboard/CategoryChart"; // ➕ 도넛
 import { ChartSkeleton } from "./_dashboard/ChartStates"; // ➕ 회색 막대. { } = 파일에서 골라 가져오기
 import { Suspense } from "react"; // ➕ 기다리는 화면을 보여 주는 태그
 import NutritionChart from "./_dashboard/NutritionChart"; // ➕ 성분 비교 막대
+import PeriodTabs, { toPeriod } from "./_dashboard/PeriodTabs"; // ➕ [7일] [30일] 버튼, 주소 값을 7 또는 30으로 바꾸는 함수 (유석)
+import PopularFlavors from "./_dashboard/PopularFlavors"; // ➕ 인기 맛 TOP5 (유석)
+import RecentOrders from "./_dashboard/RecentOrders"; // ➕ 최근 주문 5건 (유석)
 
 // ───── DB에서 받는 숫자 모양 ─────
 
@@ -37,9 +40,18 @@ type Summary = {
   week_sales: number; // 최근 7일 매출
 };
 
-export default async function AdminPage() {
+// ✏️ searchParams = 주소 뒤 ? 값. /admin?days=30 → { days: "30" }
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ days?: string }>; // days? = 없을 수도 있음 (/admin 으로 들어오면 없음)
+}) {
   // 관리자가 아니면 여기서 다른 화면으로 보냄 (꼭 첫 줄)
   await requireAdmin();
+
+  // ➕ 주소에서 days를 꺼내 7 또는 30으로 바꾸기. "30" → 30, 없거나 이상한 값 → 7
+  const { days } = await searchParams;
+  const period = toPeriod(days);
 
   // ───── DB에서 숫자 세기 ─────
 
@@ -210,6 +222,12 @@ export default async function AdminPage() {
         ))}
       </div>
 
+      {/* ➕ 🏷️ 화면에  기간 [7일] [30일]. 아래 차트 3개의 기간을 같이 바꿈 */}
+      {/* mt-6 = 카드와 24px 띄우기 */}
+      <div className="mt-6">
+        <PeriodTabs period={period} />
+      </div>
+
       {/* #region 🖼️ 여기 화면 그림 */}
       {/* [회원 수] [맛 수] [오늘 주문] [매출]   ← 위에 있는 카드 4개 */}
       {/* ┌ 막대 차트 (주문 수 | 매출) ┐        ← SalesChart */}
@@ -230,17 +248,46 @@ export default async function AdminPage() {
       <div className="grid grid-cols-1 gap-x-5 lg:grid-cols-3">
         {/* 🏷️ 왼쪽: 막대 차트 */}
         <div className="flex flex-col *:flex-1 lg:col-span-2">
-          <Suspense fallback={<ChartSkeleton title="주문 수 · 매출" />}>
-            <SalesChart period={7} />
+          {/* ✏️ key={period} = 기간이 바뀌면 새 차트로 보고 회색 막대부터 다시 보여 줌 */}
+          <Suspense
+            key={period}
+            fallback={<ChartSkeleton title="주문 수 · 매출" />}
+          >
+            <SalesChart period={period} />
           </Suspense>
         </div>
         {/* 🏷️ 오른쪽: 카테고리 도넛 */}
         <div className="flex flex-col *:flex-1">
-          <Suspense fallback={<ChartSkeleton title="카테고리별 판매 비율" />}>
-            <CategoryChart period={7} />
+          <Suspense
+            key={period}
+            fallback={<ChartSkeleton title="카테고리별 판매 비율" />}
+          >
+            <CategoryChart period={period} />
           </Suspense>
         </div>
       </div>
+
+      {/* ➕ 🏷️ 화면에 [인기 맛 TOP5 | 최근 주문 5건] */}
+      {/* lg:grid-cols-2 = 1024px부터 반반, 그보다 좁으면 위아래 */}
+      {/* *:mt-6 = 안의 흰 상자에 위 여백 24px, *:flex-1 = 둘의 높이 맞추기 */}
+      <div className="grid grid-cols-1 gap-x-5 lg:grid-cols-2">
+        {/* 🏷️ 왼쪽: 인기 맛. 기간에 따라 바뀜 */}
+        <div className="flex min-w-0 flex-col *:mt-6 *:flex-1">
+          <Suspense
+            key={period}
+            fallback={<ChartSkeleton title="인기 맛 TOP5" />}
+          >
+            <PopularFlavors period={period} />
+          </Suspense>
+        </div>
+        {/* 🏷️ 오른쪽: 최근 주문. 기간과 상관없이 항상 최신 5건 */}
+        <div className="flex min-w-0 flex-col *:mt-6 *:flex-1">
+          <Suspense fallback={<ChartSkeleton title="최근 주문" />}>
+            <RecentOrders />
+          </Suspense>
+        </div>
+      </div>
+
       {/* ➕ 🏷️ 맨 아래 넓은 상자: 당류 · 단백질 · 포화지방 · 나트륨 비교 */}
       <Suspense fallback={<ChartSkeleton title="카테고리별 성분 비교" />}>
         <NutritionChart />
