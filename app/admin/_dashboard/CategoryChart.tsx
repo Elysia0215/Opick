@@ -158,22 +158,33 @@ export default async function CategoryChart({ period }: { period: Period }) {
 
       {total > 0 ? (
         // 🏷️ A: 도넛 + 목록을 담는 줄
-        // mt-4 = 위와 16px              flex flex-col = 위아래로 쌓기 (좁은 화면)
-        // sm:flex-row = 640px부터 옆으로   items-center = 서로 가운데 높이 맞추기
-        // gap-8 = 도넛과 목록 사이 32px
-        <div className="mt-4 flex flex-col items-center gap-8 sm:flex-row">
+        // 화면 크기마다 놓이는 방향이 달라짐
+        //   휴대폰 (640px 미만)   → 위아래   [도넛]
+        //                                    [목록]
+        //   태블릿 (640~1023px)  → 옆으로   [도넛] [목록]
+        //   컴퓨터 (1024px부터)  → 위아래   도넛 칸이 화면의 1/3로 좁아져서
+        //
+        // flex flex-col = 위아래로 쌓기 (기본)
+        // sm:flex-row = 640px부터 옆으로
+        // lg:flex-col = ✏️ 1024px부터 다시 위아래로
+        // items-center = 가운데 맞추기
+        // mt-4 = 제목과 16px    gap-8 = 도넛과 목록 사이 32px
+        <div className="mt-4 flex flex-col items-center gap-8 sm:flex-row lg:flex-col">
           {/* 🏷️ 도넛의 색칠한 원 */}
           {/* size-44 = 가로세로 176px      rounded-full = 동그랗게 */}
           {/* shrink-0 = 자리가 좁아도 안 찌그러지게 */}
           {/* flex + items-center + justify-center = 안의 흰 원을 한가운데에 */}
           <div
-            className="flex size-44 shrink-0 items-center justify-center rounded-full"
+            // size-44 = 176px    xl:size-56 = ➕ 1280px부터 224px
+            className="flex size-44 shrink-0 items-center justify-center rounded-full xl:size-56"
             style={{ background: `conic-gradient(${donutColors})` }}
           >
             {/* 🏷️ 가운데 흰 원. 색칠한 원의 속을 가려서 도넛처럼 보임 */}
             {/* size-28 = 가로세로 112px    bg-white = 흰색 */}
             {/* flex-col = "총"과 "31개"를 위아래로 쌓기 */}
-            <div className="flex size-28 flex-col items-center justify-center rounded-full bg-white">
+
+            {/* size-28 = 112px    xl:size-36 = ➕ 1280px부터 144px (도넛이 커진 만큼 구멍도) */}
+            <div className="flex size-28 flex-col items-center justify-center rounded-full bg-white xl:size-36">
               {/* 🏷️ 화면에 "총". text-xs = 12px */}
               <span className="text-xs text-gray-500">총</span>
               {/* 🏷️ 화면에 "31개". text-xl = 20px, font-bold = 굵게 */}

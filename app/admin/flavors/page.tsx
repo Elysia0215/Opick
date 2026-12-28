@@ -86,12 +86,23 @@ export default async function AdminFlavorsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="admin-title">맛 관리</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          맛 목록과 판매 상태, 이달의 맛을 관리해요.
-        </p>
+      {/* ✏️ 🏷️ 화면에  맛 관리 .................. [맛 등록] */}
+      {/* flex = 옆으로 놓기            justify-between = 양 끝으로 벌리기 */}
+      {/* items-end = 아래쪽 맞추기     flex-wrap gap-3 = 좁으면 다음 줄로, 사이 12px */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        {/* ✅ 왼쪽: 원래 있던 제목과 설명 */}
+        <div>
+          <h1 className="admin-title">맛 관리</h1>
+          <p className="mt-1 text-sm text-gray-600">
+            맛 목록과 판매 상태, 이달의 맛을 관리해요.
+          </p>
+        </div>
+        {/* ➕ 🏷️ 오른쪽 파란 [맛 등록] 버튼 → 등록 화면 */}
+        <Link href="/admin/flavors/new" className="admin-btn admin-btn-main">
+          맛 등록
+        </Link>
       </div>
+
       {/* 맛관리 검색 */}
       {/* 검색창부터 페이지 번호까지 감싸는 흰 상자 */}
       <section className="admin-card flex flex-col gap-5">
@@ -138,6 +149,8 @@ export default async function AdminFlavorsPage({
                 <th className="text-center">칼로리</th>
                 <th className="text-center">판매 상태</th>
                 <th className="text-center">이달의 맛</th>
+                {/* ➕ 🏷️ 머리줄 여섯 번째 칸 */}
+                <th className="text-center">관리</th>
               </tr>
             </thead>
 
@@ -203,13 +216,25 @@ export default async function AdminFlavorsPage({
                         isMonthly={flavor.is_monthly}
                       />
                     </td>
+                    {/* ➕ 🏷️ 줄 맨 오른쪽 작은 [수정] 버튼. 누르면 /admin/flavors/17 */}
+                    {/* aria-label = 화면을 읽어 주는 프로그램이 "엄마는 외계인 수정"이라고 읽게 */}
+                    {/* admin-btn-small = 표 안에 넣는 작은 버튼, text-center = 가운데 */}
+                    <td className="text-center">
+                      <Link
+                        href={`/admin/flavors/${flavor.flavor_id}`}
+                        aria-label={`${flavor.flavor_name} 수정`}
+                        className="admin-btn admin-btn-small"
+                      >
+                        수정
+                      </Link>
+                    </td>
                   </tr>
                 );
               })}
               {/* 찾은 맛이 0개일 때만 안내 한 줄을 보여 줌 */}
               {flavors.length === 0 && (
                 <tr>
-                  <td colSpan={5}>찾는 맛이 없어요.</td>
+                  <td colSpan={6}>찾는 맛이 없어요.</td>
                 </tr>
               )}
             </tbody>
