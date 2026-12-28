@@ -3,10 +3,11 @@
 import { pool } from "@/lib/db";
 import { notFound } from "next/navigation";
 
-// 쓸 때 주석 풀기
 import { getFlavorCatalog } from "@/lib/flavor-catalog";
 import { getSizeAndContainerOptions } from "@/lib/order-catalog";
-// import { makeOrderQuery } from "@/features/order/order-options";
+import { makeOrderQuery } from "@/features/order/order-options";
+import Link from "next/link";
+import Image from "next/image";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ export default async function RecommendDetailPage({
   // 1. 주소에서 추천 번호 꺼내기 (글자 → 숫자)
   const { id } = await params;
   const menuID = Number(id);
+  if (!Number.isInteger(menuID) || menuID <= 0) notFound();
   // 2. DB 에서 추천 하나 가져오기 (recommended_menus · 숨긴 추천 제외)
   //    없으면 404
   //    주의: SQL 에 값을 직접 끼우지 말고 $1 + 배열로
@@ -55,23 +57,137 @@ export default async function RecommendDetailPage({
   const size = sizes.find((s) => s.id === menu.size_id);
   const container = containers.find((c) => c.id === menu.container_id);
   const price = (size?.price ?? 0) + (container?.extraPrice ?? 0);
+
   // 5. 합계 = 맛 3개 값을 그대로 더하기 (칼로리 · 당류 · 단백질 · 포화지방)
   //    품절 맛이 있거나 맛이 3개가 아니면 [담기] 막기
+  const totalCalories = flavors.reduce((sum, f) => sum + f.calories, 0);
+  const totalSugar = flavors.reduce((sum, f) => sum + f.sugar_g, 0);
+  const totalProtein = flavors.reduce((sum, f) => sum + f.protein_g, 0);
+  const totalSatFat = flavors.reduce((sum, f) => sum + f.saturated_fat_g, 0);
 
+  const soldOutFlavors = flavors.filter((f) => f.flavor_status === "sold_out");
+  const hasSoldOut = soldOutFlavors.length > 0;
+  const canOrder = flavors.length === 3 && !hasSoldOut && size !== undefined;
   // 6. 화면 그리기
   //    위: 사진 | [추천 메뉴] 배지 · 이름 · 설명 · 요약(사이즈 · 용기 · 합계 · 가격) · [담기]
   //    [담기] → /order/toppings?makeOrderQuery(...) 결과
   //    아래: 맛 카드 3장 (사진 · 이름 · kcal · 배지 · 알레르기 · [보기] → 맛 상세)
 
+  // ids는 맛 번호 배열
+  const orderHref =
+    canOrder && size
+      ? `/order/toppings?${makeOrderQuery(size.id, container?.id ?? null, ids)}`
+      : null;
+
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-10">
-      <h1 className="text-4xl font-bold">{menu.recommended_menu_name}</h1>
-      <p className="text-gray-600">{menu.description}</p>
-      <p>
-        {size?.name ?? "-"} • {container?.name ?? "없음 (핸드팩)"} •{" "}
-        {price.toLocaleString()}원
-      </p>
-      <p>{flavors.map((f) => f.flavor_name).join(" • ")}</p>
+      <div className="flex items-start gap-12">
+        <div className="flex h-80 w-1/2 items-center justify-center gap-2 rounded-3xl bg-gray-100">
+          {flavors.map((f) => (
+            <Image
+              key={f.flavor_id}
+              src={f.image_url}
+              alt={`${f.flavor_name} 이미지`}
+              width={140}
+              height={140}
+              preload
+            />
+          ))}
+        </div>
+        <div className="flex w-1/2 flex-col gap-4">
+          <span className="w-fit rounded-full bg-pink-50 px-3 py-1 text-sm text-pink-600">
+            추천 메뉴
+          </span>
+          <h1 className="text-4xl font-bold">{menu.recommended_menu_name}</h1>
+          <p className="text-gray-600">{menu.description}</p>
+
+          <dl className="grid grid-cols-2 gap-y-2 rounded-2xl border border-gray-200 p-5 text-sm">
+            <dt className="text-gray-500">사이즈</dt>
+            <dd>{size?.name ?? "-"}</dd>
+            <dt className="text-gray-500">용기</dt>
+            <dd>{container?.name ?? "없음 (핸드팩)"}</dd>
+            <dt className="text-gray-500">맛</dt>
+            <dd>{flavors.map((f) => f.flavor_name).join(" • ")}</dd>
+            <dt className="text-gray-500">합계</dt>
+            <dd>
+              {totalCalories}kcal • 당류 {totalSugar.toFixed(1)}g • 단백질{" "}
+              {totalProtein.toFixed(1)}g • 포화지방 {totalSatFat.toFixed(1)}g
+            </dd>
+            <dt className="text-gray-500">가격</dt>
+            <dd className="text-lg font-bold">{price.toLocaleString()}원</dd>
+          </dl>
+          {orderHref ? (
+            <Link
+              href={orderHref}
+              className="mt-6 inline-block rounded-lg bg-pink-500 px-6 py-3 font-semibold text-white hover:bg-pink-600"
+            >
+              담기
+            </Link>
+          ) : (
+            <p className="mt-6 rounded-lg bg-gray-100 px-6 py-3 text-gray-500">
+              {hasSoldOut
+                ? `${soldOutFlavors.map((f) => f.flavor_name).join(", ")}이(가) 품절이라 담을 수 없어요`
+                : "지금은 담을 수 없어요"}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <h2 className="mt-16 text-2xl font-bold">이 추천에 들어간 맛</h2>
+      <ul className="mt-6 grid grid-cols-3 gap-6">
+        {flavors.map((f) => (
+          <li
+            key={f.flavor_id}
+            className="flex flex-col rounded-3xl border border-gray-200 bg-white p-5"
+          >
+            <div className="flex h-40 items-center justify-center rounded-2xl bg-gray-100">
+              <Image
+                src={f.image_url}
+                alt={`${f.flavor_name} 이미지`}
+                width={110}
+                height={110}
+              />
+            </div>
+
+            <div className="mt-4 flex items-center gap-2">
+              <p className="text-lg font-bold">{f.flavor_name}</p>
+              {f.flavor_status === "sold_out" && (
+                <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-600">
+                  품절
+                </span>
+              )}
+            </div>
+
+            <p className="text-sm text-gray-500">{f.calories}kcal</p>
+
+            <p>
+              알레르기:{" "}
+              {f.allergens.length > 0 ? f.allergens.join(", ") : "없음"}
+            </p>
+
+            <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+              <Link
+                href={`/flavors/${f.flavor_id}`}
+                className="rounded-lg border border-gray-200 py-2 text-center text-sm font-semibold hover:bg-gray-50"
+              >
+                자세히
+              </Link>
+              {f.flavor_status === "sold_out" ? (
+                <span className="rounded-lg bg-gray-100 py-2 text-center text-sm text-gray-400">
+                  품절
+                </span>
+              ) : (
+                <Link
+                  href={`/order?flavorId=${f.flavor_id}`}
+                  className="rounded-lg bg-pink-500 py-2 text-center text-sm font-semibold text-white hover:bg-pink-600"
+                >
+                  담기
+                </Link>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }
