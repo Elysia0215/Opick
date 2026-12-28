@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 // 로그인 처리 중인지 기억하기
 import { useState } from "react";
 // 기존 우주선 로딩 컴포넌트 재사용
-import Loading from "../loading";
+import Loading from "../components/Loading"; // ✏️ 옮긴 위치 - 로그인때만 실행
 
 export default function LoginPage() {
   // 로그인 성공 후 다른 페이지로 이동하기
@@ -42,14 +42,17 @@ export default function LoginPage() {
         router.push("/");
         // 로그인 상태를 반영하도록 서버 화면 갱신
         router.refresh();
+
+        // ------------------------ 수정(채연)------------------------
+      } else {
+        setLoading(false); // ➕ 로그인 실패: 우주선 끄고 다시 입력
       }
     } catch {
-      // 서버 요청 중 오류가 발생하면 실행
+      // ✅ 서버 요청 중 오류가 발생하면 실행
       alert("로그인 중 오류가 발생했습니다.");
-    } finally {
-      // 성공하든 실패하든 로그인 처리 종료
-      setLoading(false);
+      setLoading(false); // ➕ 오류: 우주선 끄기
     }
+    // ✏️ finally는 지움. 성공하면 메인이 뜰 때까지 우주선을 계속 보여 주려고
   }
 
   return (
