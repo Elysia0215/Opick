@@ -9,17 +9,28 @@ export type Period = 7 | 30;
 export function toPeriod(days: string | undefined): Period {
   // 1. "30" 이면 30, 아니면 7
 
-  void days; // ← 다 쓰면 이 2줄 지우기
-  return 7;
+  return days === "30" ? 30 : 7;
 }
 
 export default function PeriodTabs({ period }: { period: Period }) {
   // 1. 버튼 목록 [7, 30]
+  const periods: Period[] = [7, 30];
 
   // 2. 화면: "기간" + 버튼 2개 (<Link href="/admin?days=7">)
   //    지금 고른 기간은 진하게
-
-  void period; // ← 다 쓰면 이 3줄 지우기
-  void Link;
-  return null;
+  return (
+    <div className="flex items-center gap-2">
+      <span className="admin-label">기간</span>
+      {periods.map((p) => (
+        <Link
+          key={p}
+          href={`/admin?days=${p}`}
+          prefetch={false}
+          className={`admin-btn admin-btn-small ${p === period ? "admin-btn-main" : ""}`}
+        >
+          {p}일
+        </Link>
+      ))}
+    </div>
+  );
 }
