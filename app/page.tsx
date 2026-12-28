@@ -10,6 +10,8 @@ import { getCurrentUser } from "@/lib/auth";
 import TryAgainButton from "./components/TryAgainButton";
 // 레인보우 랜덤 추천 및 스크롤 유지 컴포넌트
 import LuckyScoopLink from "./components/LuckyScoopLink";
+// 이달의 맛 자동 슬라이드 배너
+import HomeBanner from "./components/HomeBanner";
 
 // 취향 태그 목록을 조회하고 1분동안 재사용하는 함수
 // 모든 사용자에게 같은 데이터라서 함께 사용해도 안전함
@@ -85,20 +87,20 @@ export default async function Home({
   const previousFlavorIds =
     selectedColor !== null && typeof previous === "string"
       ? previous
-          .split(",")
-          .slice(0, 3)
-          .map(Number)
-          .filter((id) => Number.isInteger(id) && id > 0 && id <= 2147483647)
+        .split(",")
+        .slice(0, 3)
+        .map(Number)
+        .filter((id) => Number.isInteger(id) && id > 0 && id <= 2147483647)
       : [];
   // 취향 태그를 변경할 때 유지할 색깔 추천 맛 목록
   // URL에 전달된 맛 번호를 검증하고 최대 3개까지 사용
   const keptFlavorIds =
     typeof keep === "string"
       ? keep
-          .split(",")
-          .slice(0, 3)
-          .map(Number)
-          .filter((id) => Number.isInteger(id) && id > 0 && id <= 2147483647)
+        .split(",")
+        .slice(0, 3)
+        .map(Number)
+        .filter((id) => Number.isInteger(id) && id > 0 && id <= 2147483647)
       : [];
   // 선택한 색상에 해당하는 아이스크림 3개 조회
   const result = await pool.query(
@@ -136,8 +138,6 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
   // 캐시에 저장된 이달의 맛 목록 가져오기
   const monthlyFlavors = await getMonthlyFlavors();
 
-  // 목록의 첫 번째 아이스크림을 메인 배너에 표시
-  const monthlyFlavor = monthlyFlavors[0];
   // Supabase 에서 취향 태그 목록 조회하기
   const tags = await getTags();
   // URL에서 선택한 태그 번호들을 배열로 변환
@@ -213,69 +213,8 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
 
   return (
     <main className="max-w-7xl mx-auto px-6 py-8">
-      {/* 1. 메인 배너 */}
-      <section
-        className="relative flex flex-col lg:flex-row
-          items-center justify-between gap-8
-        bg-white border border-gray-200
-          rounded-2xl overflow-hidden
-          min-h-80 p-6 md:p-10"
-      >
-        {/* 배너 왼쪽 소개 문구 */}
-        <div>
-          <p className="text-primary font-bold tracking-widest">
-            FLAVOR OF THE MONTH
-          </p>
-
-          {/* 이달의 맛 이름 표시 */}
-          <h1 className="text-4xl font-bold mt-3">
-            {monthlyFlavor?.flavor_name ?? "달콤한 하루, OPICK"}
-          </h1>
-
-          {/* 이달의 맛 설명 표시 */}
-          <p className="mt-4 text-lg">
-            {monthlyFlavor?.description ?? "오늘은 어떤 맛을 골라볼까요?"}
-          </p>
-          {/* 메인 배너에서 주문 및 전체 메뉴로 이동 */}
-          <div className="flex flex-wrap items-center gap-3 mt-6">
-            <Link
-              href="/order"
-              prefetch={false}
-              className="rounded-lg bg-primary text-white
-      px-6 py-3 text-sm font-semibold
-      hover:brightness-95 transition"
-            >
-              주문하기 →
-            </Link>
-
-            <Link
-              href="/flavors"
-              prefetch={false}
-              className="rounded-lg border border-gray-200
-      bg-white px-6 py-3 text-sm font-semibold
-      hover:bg-gray-50 transition"
-            >
-              전체 메뉴
-            </Link>
-          </div>
-        </div>
-        {/*몌인 베너 아이스크림 이미지 영역*/}
-        {monthlyFlavor?.image_url && (
-          <div
-            className="w-full lg:w-1/2 shrink-0
-    min-h-64 rounded-xl bg-surface
-    flex items-center justify-center p-6"
-          >
-            <Image
-              src={monthlyFlavor.image_url}
-              alt={monthlyFlavor.flavor_name}
-              width={288}
-              height={288}
-              className="w-full max-w-72 h-auto object-contain"
-            />
-          </div>
-        )}
-      </section>
+      {/* 이달의 맛 데이터를 활용한 자동 전환 배너 */}
+      <HomeBanner flavors={monthlyFlavors} />
       {/* 이달의 맛 목록 영역 */}
       <section className="mt-10">
         {/* 제목과 전체 메뉴 이동 버튼 */}
@@ -398,8 +337,7 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
               {/* 몽글몽글한 아이스크림 스쿱 */}
               <span
                 className={`block p-2 transition-all
-                  group-hover:-translate-y-2 ${
-                    selectedColor === color.color_id ? "scale-110" : ""
+                  group-hover:-translate-y-2 ${selectedColor === color.color_id ? "scale-110" : ""
                   }`}
               >
                 <svg viewBox="0 0 80 72" className="w-16 h-16">
@@ -454,11 +392,10 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
 
               {/* 색상 이름 */}
               <span
-                className={`text-sm ${
-                  selectedColor === color.color_id
-                    ? "text-primary font-bold"
-                    : "text-gray-600"
-                }`}
+                className={`text-sm ${selectedColor === color.color_id
+                  ? "text-primary font-bold"
+                  : "text-gray-600"
+                  }`}
               >
                 {color.color_name}
               </span>
@@ -640,11 +577,10 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
                 aria-current={isSelected ? "true" : undefined}
                 // 선택된 태그와 선택되지 않은 태그의 디자인 구분
                 className={`rounded-full px-5 py-2
-          font-semibold border transition-all ${
-            isSelected
-              ? "bg-primary text-white border-primary"
-              : "bg-surface text-primary border-primary"
-          }`}
+          font-semibold border transition-all ${isSelected
+                    ? "bg-primary text-white border-primary"
+                    : "bg-surface text-primary border-primary"
+                  }`}
               >
                 #{tag.tag_name}
               </Link>

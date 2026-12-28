@@ -52,13 +52,17 @@ export async function withdrawMember(formData: FormData) {
     redirect("/mypage?withdraw=invalid");
   }
 
-  // 회원 비활성화
+  // 회원이 직접 탈퇴하면 계정을 비활성화하고 탈퇴 날짜를 저장
+  // 관리자가 비활성화한 회원과 직접 탈퇴한 회원을 구분하기 위함
   const updated = await pool.query(
     `UPDATE members
-     SET is_active = false
-     WHERE member_id = $1
-       AND is_active = true
-       AND password = $2`,
+   SET is_active = false,
+       withdrawn_at = NOW()
+   WHERE member_id = $1
+     AND is_active = true
+     AND password = $2
+     AND role <> 'admin'
+     AND withdrawn_at IS NULL`,
     [user.member_id, member.password],
   );
 

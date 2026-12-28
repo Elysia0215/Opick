@@ -24,18 +24,19 @@ export async function updateMemberStatus(
     };
   }
 
-  // 대상 회원의 활성화 상태 변경
-  // 관리자 계정은 변경 대상에서 제외
+  // 탈퇴하지 않은 일반 회원만 상태 변경 허용
+  // 관리자는 변경 대상에서 제외
   const result = await pool.query(
     `UPDATE members
-     SET is_active = $1
-     WHERE member_id = $2
-       AND role <> 'admin'
-       AND is_active IS DISTINCT FROM $1`,
-    [nextActive, memberId],
+   SET is_active = $2
+   WHERE member_id = $1
+     AND role <> 'admin'
+     AND withdrawn_at IS NULL
+     AND is_active <> $2`,
+    [memberId, nextActive],
   );
 
-  // 변경된 회원이 없다면 실패 처리
+  // 관리자 또는 탈퇴 회원이면 상태 변경 실패 처리
   if (result.rowCount !== 1) {
     return {
       success: false,
@@ -43,10 +44,11 @@ export async function updateMemberStatus(
     };
   }
 
-  // 최신 회원 상태가 화면에 반영되도록 갱신
+  // 변경된 회원 정보가 화면에 반영되도록 갱신
   revalidatePath("/admin/members");
   revalidatePath(`/admin/members/${memberId}`);
 
+  // 변경된 상태에 따라 성공 메시지 반환
   return {
     success: true,
     message: nextActive

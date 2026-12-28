@@ -22,13 +22,14 @@ export default function ErrorPage({
       {/*기존 OPICK 메인 핑크 색상사용*/}
       <h1 className="text-7xl font-black text-primary">OOPS!</h1>
       {/*사용자에게 오류 발생 사실을 안내*/}
-      <h2 className="mt-6 text-2xl font-bold">문제가 발생했어요.</h2>
-
-      {/*실제 오류 내용 대신 간단한 안내 문구 표시*/}
+      <h2 className="mt-6 text-2xl font-bold">
+        잠시 문제가 생겼어요
+      </h2>
+      {/* 실제 서버 오류는 노출하지 않고 사용자에게 안내 */}
       <p className="mt-3 text-sm leading-relaxed text-gray-500">
-        일시적인 오류가 발생 했습니다.
+        잠시 뒤에 다시 시도해 주세요.
         <br />
-        잠시 후 다시 시도해 주세요.
+        문제가 계속되면 매장에 문의해 주세요.
       </p>
 
       {/*두 버튼을 가로로 배치하고 12px 간격을 적용*/}
@@ -45,6 +46,7 @@ export default function ErrorPage({
         {/* 오류가 계속 발생하면 메인 페이지로 이동 */}
         <Link
           href="/"
+          prefetch={false}
           className="rounded-full border border-primary px-6 py-3 text-sm font-semibold text-primary hover:bg-surface"
         >
           홈으로 돌아가기
