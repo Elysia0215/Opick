@@ -222,15 +222,24 @@ export default async function AdminPage() {
       {/* 차트마다 따로 감싸서 먼저 끝난 것부터 나옴 */}
       {/* #endregion */}
 
-      {/* ✏️ 🏷️ 막대 차트 */}
-      <Suspense fallback={<ChartSkeleton title="주문 수 · 매출" />}>
-        <SalesChart period={7} />
-      </Suspense>
-
-      {/* ➕ 🏷️ 카테고리 도넛 */}
-      <Suspense fallback={<ChartSkeleton title="카테고리별 판매 비율" />}>
-        <CategoryChart period={7} />
-      </Suspense>
+      {/* 🏷️ 차트 줄. 화면에 [막대 차트 2칸 | 도넛 1칸] */}
+      {/* grid-cols-1 = 좁은 화면은 위아래    lg:grid-cols-3 = 1024px부터 3칸으로 나누기 */}
+      {/* gap-x-5 = 좌우 사이 20px           lg:col-span-2 = 3칸 중 2칸 차지 */}
+      {/* flex flex-col *:flex-1 = 안의 흰 상자를 끝까지 늘려서 둘의 높이 맞추기 */}
+      <div className="grid grid-cols-1 gap-x-5 lg:grid-cols-3">
+        {/* 🏷️ 왼쪽: 막대 차트 */}
+        <div className="flex flex-col *:flex-1 lg:col-span-2">
+          <Suspense fallback={<ChartSkeleton title="주문 수 · 매출" />}>
+            <SalesChart period={7} />
+          </Suspense>
+        </div>
+        {/* 🏷️ 오른쪽: 카테고리 도넛 */}
+        <div className="flex flex-col *:flex-1">
+          <Suspense fallback={<ChartSkeleton title="카테고리별 판매 비율" />}>
+            <CategoryChart period={7} />
+          </Suspense>
+        </div>
+      </div>
     </>
   );
 }

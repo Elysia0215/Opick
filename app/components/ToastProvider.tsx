@@ -44,7 +44,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
       {toast && (
         <div
           role="status"
-          className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-110
+          className="fixed top-32 left-1/2 -translate-x-1/2 z-110
             flex items-center gap-3 rounded-2xl
             border border-pink-200 bg-white
             px-5 py-4 shadow-lg"
