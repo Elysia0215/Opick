@@ -138,8 +138,8 @@ export default async function SalesChart({ period }: { period: Period }) {
 
       {/* 조건 ? A : B = 맞으면 A, 아니면 B */}
       {hasOrder ? (
-        // 🏷️ A: 차트 2개. lg:grid-cols-2 = 넓은 화면(1024px부터)은 나란히
-        <div className="mt-4 grid grid-cols-1 gap-8 lg:grid-cols-2">
+        // 🏷️ A: 차트 2개를 위아래로 쌓기. gap-8 = 사이 32px
+        <div className="mt-4 grid grid-cols-1 gap-8">
           {/* 🏷️ 왼쪽 차트. rows에서 날짜와 주문 수만 골라 { label, value }로 바꿔서 넘김 */}
           <BarChart
             title="주문 수"
