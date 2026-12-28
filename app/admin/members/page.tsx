@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin";
 // pool.query()를 사용하여  SQL문을 실행할 수 있음
 import { pool } from "@/lib/db";
 import Link from "next/link";
+import MemberStatusButton from "./[id]/MemberStatusButton";
 
 // DB에서 가져올 회원 정보의 타입을 정의
 // TypeScript에서 데이터의 형태를 미리 지정하면
@@ -16,6 +17,8 @@ type MemberRow = {
   phone: string | null; // 전화번호 또는 미등록 상태(null)
   role: string; // 회원 권한
   is_active: boolean; // 활성화 여부 true or false
+  created_at: Date; // 회원이 가입한 날짜와 시간
+  withdrawn_at: Date | null; // 회원 탈퇴 날짜
 };
 
 // 관리자 회원 관리 페이지
@@ -44,7 +47,7 @@ export default async function AdminMemberPage({
   // 검색어가 없으면 전체 회원 조회
   const { rows: members } = await pool.query<MemberRow>(
     `SELECT member_id, member_name, email,
-                phone, role, is_active
+                phone, role, is_active, created_at, withdrawn_at
         FROM members
         WHERE (
           $1::text = ''
@@ -110,9 +113,11 @@ export default async function AdminMemberPage({
               <th>이름</th>
               <th>이메일</th>
               <th>전화번호</th>
+              <th>가입일</th>
               <th>권한</th>
               <th>상태</th>
               <th>상세</th>
+              <th>상태 변경</th>
             </tr>
           </thead>
 
@@ -121,11 +126,9 @@ export default async function AdminMemberPage({
             {/* 검색 조건에 맞는 회원이 없을 때 안내 메시지 표시 */}
             {members.length === 0 && (
               <tr>
-                {/* colSpan={6}: 테이블의 6개 열을 하나로 합침 */}
-                <td colSpan={7} className="py-10 text-center text-gray-400">
-                  {keyword
-                    ? "검색 결과가 없습니다."
-                    : "등록된 회원이 없습니다."}
+                {/* 회원이 없으면 9개 열을 합쳐 안내 메시지 표시 */}
+                <td colSpan={9} className="py-10 text-center text-gray-400">
+                  {keyword ? "검색 결과가 없습니다." : "등록된 회원이 없습니다."}
                 </td>
               </tr>
             )}
@@ -139,21 +142,30 @@ export default async function AdminMemberPage({
                 <td>{member.email}</td>
                 {/*전화번호가 없으면 - 표시*/}
                 <td>{member.phone ?? "-"}</td>
+                {/* 회원 가입일을 한국 시간 기준으로 표시 */}
+                <td>
+                  {new Date(member.created_at).toLocaleDateString("ko-KR", {
+                    timeZone: "Asia/Seoul",
+                  })}
+                </td>
                 {/* 회원 권한에 따라 관리자 또는 일반 회원 표시 */}
                 <td>{member.role === "admin" ? "관리자" : "일반 회원"}</td>
 
-                {/* 회원 계정의 활성화 상태 표시 */}
+                {/* 활성, 비활성, 탈퇴 상태에 따라 배지 색상 변경 */}
                 <td>
                   <span
-                    className={`inline-flex rounded-full px-3 py-1
-                                text-xs font-semibold ${
-                                  member.is_active
-                                    ? "bg-emerald-100 text-emerald-700"
-                                    : "bg-gray-100 text-gray-500"
-                                }`}
+                    className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${member.withdrawn_at !== null
+                      ? "bg-red-100 text-red-700"
+                      : member.is_active
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-gray-100 text-gray-500"
+                      }`}
                   >
-                    {/* true이면 활성, false이면 비활성으로 표시 */}
-                    {member.is_active ? "활성" : "비활성"}
+                    {member.withdrawn_at !== null
+                      ? "탈퇴"
+                      : member.is_active
+                        ? "활성"
+                        : "비활성"}
                   </span>
                 </td>
                 {/* 선택한 회원의 상세 정보 페이지로 이동 */}
@@ -166,11 +178,29 @@ export default async function AdminMemberPage({
                     상세 보기
                   </Link>
                 </td>
+                {/* 관리자 계정은 상태 변경 불가능 */}
+                <td>
+                  {member.role === "admin" ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="admin-btn opacity-40 cursor-not-allowed"
+                    >
+                      변경 불가
+                    </button>
+                  ) : (
+                    <MemberStatusButton
+                      memberId={member.member_id}
+                      isActive={member.is_active}
+                      isWithdrawn={member.withdrawn_at !== null}
+                    />
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </div>
+    </div >
   );
 }

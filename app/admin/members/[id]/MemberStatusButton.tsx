@@ -8,9 +8,14 @@ import { updateMemberStatus } from "./action";
 type Props = {
   memberId: number;
   isActive: boolean;
+  isWithdrawn: boolean; // 직접 탈퇴한 회원인지 확인
 };
 
-export default function MemberStatusButton({ memberId, isActive }: Props) {
+export default function MemberStatusButton({
+  memberId,
+  isActive,
+  isWithdrawn,
+}: Props) {
   // 상태 변경 처리 여부
   const [loading, setLoading] = useState(false);
 
@@ -19,12 +24,13 @@ export default function MemberStatusButton({ memberId, isActive }: Props) {
 
   async function handleStatusChange() {
     // 중복 클릭 방지
-    if (loading) return;
+    // 처리 중이거나 탈퇴한 회원은 상태 변경 차단
+    if (loading || isWithdrawn) return;
 
-    // 현재 상태의 반대값으로 변경
+    // 현재 회원 상태의 반대값으로 변경
     const nextActive = !isActive;
 
-    // 사용자에게 상태 변경 여부 확인
+    // 변경하려는 상태에 따라 확인창 표시
     const confirmed = confirm(
       nextActive
         ? "회원을 활성화하시겠습니까?"
@@ -32,7 +38,6 @@ export default function MemberStatusButton({ memberId, isActive }: Props) {
     );
 
     if (!confirmed) return;
-
     setLoading(true);
 
     try {
@@ -52,12 +57,23 @@ export default function MemberStatusButton({ memberId, isActive }: Props) {
     <button
       type="button"
       onClick={handleStatusChange}
-      disabled={loading}
-      className={`admin-btn w-fit disabled:opacity-50 ${
-        isActive ? "text-red-600" : "text-green-600"
+      disabled={loading || isWithdrawn}
+      className={`admin-btn w-fit disabled:opacity-50
+      disabled:cursor-not-allowed ${
+        isWithdrawn
+          ? "text-gray-500"
+          : isActive
+            ? "text-red-600"
+            : "text-green-600"
       }`}
     >
-      {loading ? "처리 중..." : isActive ? "회원 비활성화" : "회원 활성화"}
+      {loading
+        ? "처리 중..."
+        : isWithdrawn
+          ? "탈퇴 회원"
+          : isActive
+            ? "회원 비활성화"
+            : "회원 활성화"}
     </button>
   );
 }

@@ -26,13 +26,13 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
     setToast({ message, type });
   }
 
-  // 토스트가 표시되면 1초 뒤 자동으로 숨기
+  // 토스트가 표시되면 3초 뒤 자동으로 숨기
   useEffect(() => {
     if (!toast) return;
 
     const timer = setTimeout(() => {
       setToast(null);
-    }, 1000);
+    }, 3000);
     // 기존 타이머가 중복 실행더ㅣ지 않도록 정리
     return () => clearTimeout(timer);
   }, [toast]);
@@ -40,32 +40,33 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={showToast}>
       {children}
 
-      {/*토스트 메세지가 있을 때만 화면에 표시*/}
+      {/* 토스트 메시지가 있을 때 화면 아래 중앙에 표시 */}
       {toast && (
         <div
-          role="status"
-          className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-110
-            flex items-center gap-3 rounded-2xl
-            border border-pink-200 bg-white
-            px-5 py-4 shadow-lg"
+          role={toast.type === "error" ? "alert" : "status"}
+          className={`fixed inset-x-4 bottom-6 z-110 mx-auto
+      flex max-w-sm items-center gap-3 rounded-xl
+      border px-5 py-4 shadow-lg ${toast.type === "success"
+              ? "border-gray-700 bg-gray-800 text-white"
+              : "border-red-200 bg-white text-red-600"
+            }`}
         >
-          {/*성공 또는 오류 아이콘*/}
-          <span
-            className={
-              toast.type === "success" ? "text-pink-500" : "text-red-500"
-            }
-          >
+          {/* 성공과 오류 상태를 아이콘으로 구분 */}
+          <span aria-hidden="true" className="font-bold">
             {toast.type === "success" ? "✓" : "!"}
           </span>
 
-          {/*전달받은 메세지 표시*/}
-          <p className="text-sm font-semibold">{toast.message}</p>
-          {/*사용자가 직접 알림을 닫을 수 있는 버튼*/}
+          {/* 사용자에게 처리 결과 안내 */}
+          <p className="flex-1 text-sm font-medium">
+            {toast.message}
+          </p>
+
+          {/* 자동 종료 전에 직접 닫을 수 있는 버튼 */}
           <button
             type="button"
             aria-label="알림 닫기"
             onClick={() => setToast(null)}
-            className="ml-3 text-gray-400"
+            className="cursor-pointer text-lg opacity-70 hover:opacity-100"
           >
             ×
           </button>

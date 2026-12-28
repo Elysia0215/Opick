@@ -13,13 +13,14 @@ export default function NotFound() {
       <h1 className="text-8xl font-black text-primary">404</h1>
 
       {/*사용자에게 보여주는 오류 제목*/}
-      <h2 className="mt-6 text-2xl font-bold">앗! 페이지를 찾을 수 없어요.</h2>
-
-      {/*오류가 발생한 이유를 안내하는 문구*/}
+      <h2 className="mt-6 text-2xl font-bold">
+        페이지를 찾을 수 없어요
+      </h2>
+      {/* 잘못된 주소 또는 판매가 종료된 맛에 대한 안내 */}
       <p className="mt-3 text-sm leading-relaxed text-gray-500">
-        존재하지 않거나 이동된 페이지입니다.
+        주소가 바뀌었거나 판매가 끝난 맛이에요.
         <br />
-        입력하신 주소를 다시 확인해 주세요.
+        주소를 확인하거나 전체 메뉴를 이용해 주세요.
       </p>
 
       {/*페이지 이동 버튼 영역*/}
@@ -28,6 +29,7 @@ export default function NotFound() {
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link
           href="/"
+          prefetch={false}
           className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:brightness-95"
         >
           홈으로 돌아가기
@@ -36,6 +38,7 @@ export default function NotFound() {
         {/*href="/flavors": 전체 메뉴 페이지로 이동*/}
         <Link
           href="/flavors"
+          prefetch={false}
           className="rounded-full border border-primary px-6 py-3 text-sm font-semibold text-primary transition hover:bg-surface"
         >
           전체 메뉴 보기
