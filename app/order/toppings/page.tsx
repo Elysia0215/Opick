@@ -1,3 +1,4 @@
+import OrderSteps from "@/app/order/OrderSteps";
 import { requireOrderUser } from "@/lib/order-auth";
 import { redirect } from "next/navigation";
 import {
@@ -50,19 +51,7 @@ export default async function ToppingsPage({
 
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-10">
-      <h1 className="text-2xl font-bold">주문하기</h1>
-
-      {/* ③ 토핑 단계에 aria-current를 붙인다 */}
-      <ol aria-label="주문 단계" className="mt-6 flex flex-wrap gap-3">
-        <li className="rounded-full border px-3 py-1">① 사이즈·용기</li>
-        <li className="rounded-full border px-3 py-1">② 맛</li>
-        <li
-          aria-current="step"
-          className="rounded-full bg-zinc-900 px-3 py-1 text-white"
-        >
-          ③ 토핑
-        </li>
-      </ol>
+      <OrderSteps current={3} />
 
       {/* 확인이 끝난 조합과 판매 중인 토핑과 이전 주소를 넘긴다 */}
       <ToppingPicker key={memberId} memberId={memberId}

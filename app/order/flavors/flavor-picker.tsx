@@ -15,6 +15,7 @@ import {
   type OrderSearchParams,
 } from "@/features/order/order-options";
 import {
+  ALLERGENS,
   FLAVOR_CATEGORIES,
   type FlavorCategoryId,
 } from "@/features/flavors/flavor-filters";
@@ -25,8 +26,11 @@ import {
 } from "@/features/order/order-flavor-filters";
 import FlavorDetailsDialog from "./flavor-details-dialog";
 
+const filterBox =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium hover:border-pink-300 has-checked:border-primary has-checked:bg-pink-50";
+
 // size랑 container는 ① 단계에서 고른 값  flavorOptions는 DB에서 읽은 판매 중인 맛과 품절 맛
-// initialFlavorIds는 토핑 화면에서 이전을 눌러 돌아왔을 때 이미 골라 둔 맛 ID들
+// initialFlavorIds는 전체 메뉴나 추천 메뉴에서 가져온 맛 또는 이전 화면에서 골라 둔 맛의 ID다
 type FlavorPickerProps = {
   size: SizeOption;
   container: ContainerOption | null;
@@ -62,6 +66,12 @@ export default function FlavorPicker({
 
   const [keyword, setKeyword] = useState("");
   const [excludeMemberAllergens, setExcludeMemberAllergens] = useState(false);
+  const [hideSoldOut, setHideSoldOut] = useState(false);
+  const [excluded, setExcluded] = useState<string[]>([]);
+
+  // 마이페이지에 저장한 성분과 이번에 직접 체크한 성분을 같이 뺀다
+  // 여기서 체크를 바꿔도 마이페이지에 저장한 값은 그대로 둔다
+  const excludedAllergens = excludeMemberAllergens ? [...memberAllergens, ...excluded] : excluded;
   const [categoryId, setCategoryId] = useState<FlavorCategoryId>("all");
   const [lowSugarOnly, setLowSugarOnly] = useState(false);
   const [highProteinOnly, setHighProteinOnly] = useState(false);
@@ -70,7 +80,8 @@ export default function FlavorPicker({
   const visibleFlavors = filterOrderFlavors(flavorOptions, {
     keyword,
     categoryId,
-    excludedAllergens: excludeMemberAllergens ? memberAllergens : [],
+    excludedAllergens,
+    hideSoldOut,
     badgeRules,
     lowSugarOnly: Boolean(badgeRules.lowSugar) && lowSugarOnly,
     highProteinOnly: Boolean(badgeRules.highProtein) && highProteinOnly,
@@ -133,7 +144,7 @@ export default function FlavorPicker({
 
   // 마이페이지에서 가져온 목표를 기준으로 막대 길이를 계산한다
   // 기준을 넘어도 막대가 칸 밖으로 나가지 않게 100%에서 멈추게 한다
-  // isSugarOver가 true면 숫자와 막대를 빨간색으로 그린다
+  // 목표까지는 숫자와 막대를 파란색으로 보여 주고 목표를 넘으면 빨간색으로 바꾼다
   const sugarPercent = Math.min(
     (nutrition.sugar / sugarGoalG) * 100,
     100,
@@ -149,82 +160,98 @@ export default function FlavorPicker({
   return (
     <div className="mt-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,29%)]">
       <section className="min-w-0">
-        <h2 className="text-xl font-bold">맛 고르기</h2>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-bold">맛 고르기</h2>
+            {/* 같은 맛을 여러 번 담아도 채운 칸 수만큼 숫자가 올라간다 */}
+            <p className="mt-1 text-sm text-zinc-600">
+              {size.name} 기준 {size.flavorCount}가지 맛을 골라 주세요 ({flavorIds.length}/{size.flavorCount})
+            </p>
+          </div>
+          <label className="flex h-11 w-full items-center gap-2 rounded-xl border border-gray-200 px-3 text-sm focus-within:border-primary sm:w-56">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-zinc-500">
+              <circle cx="10" cy="10" r="8" />
+              <path d="m16 16 6 6" />
+            </svg>
+            <input
+              type="search"
+              aria-label="맛 이름이나 재료로 검색"
+              value={keyword}
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder="맛 이름이나 재료로 검색"
+              className="min-w-0 flex-1 outline-none"
+            />
+          </label>
+        </div>
 
-        {/* 전체 메뉴에서 쓰는 분류와 같은 순서로 버튼을 보여 준다 */}
-        <div
-          role="group"
-          aria-label="맛 분류"
-          className="mt-4 flex flex-wrap gap-2"
-        >
+        {/* 전체 메뉴에서 쓰는 분류를 가져와서 지금 고른 분류 아래에만 선을 긋는다 */}
+        <div role="group" aria-label="맛 분류" className="mt-6 flex overflow-x-auto border-b border-gray-200">
           {FLAVOR_CATEGORIES.map(({ id, label }) => (
             <button
               key={id}
               type="button"
               aria-pressed={categoryId === id}
               onClick={() => setCategoryId(id)}
-              className={`rounded-full border px-3 py-1.5 text-sm ${categoryId === id ? "bg-zinc-700 text-white" : ""}`}
+              className={`shrink-0 border-b-[3px] px-3 py-3 text-sm lg:text-base ${
+                categoryId === id ? "border-primary font-bold" : "border-transparent font-medium text-zinc-600 hover:text-primary"
+              }`}
             >
               {label}
             </button>
           ))}
         </div>
 
-        {/* 둘 다 켜면 저당이면서 고단백인 맛만 남긴다 */}
-        <div className="mt-3 flex flex-wrap gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={Boolean(badgeRules.lowSugar) && lowSugarOnly}
-              disabled={!badgeRules.lowSugar}
-              onChange={(event) => setLowSugarOnly(event.target.checked)}
-            />
-            저당만 보기
+        {/* 여러 개를 체크하면 고른 조건을 모두 만족하는 맛만 남긴다 */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 [&_input]:size-4 [&_input]:accent-primary">
+          <label className={filterBox}>
+            <input type="checkbox" checked={Boolean(badgeRules.lowSugar) && lowSugarOnly}
+              disabled={!badgeRules.lowSugar} onChange={(event) => setLowSugarOnly(event.target.checked)} />
+            저당만
           </label>
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={Boolean(badgeRules.highProtein) && highProteinOnly}
-              disabled={!badgeRules.highProtein}
-              onChange={(event) => setHighProteinOnly(event.target.checked)}
-            />
-            고단백만 보기
+          <label className={filterBox}>
+            <input type="checkbox" checked={Boolean(badgeRules.highProtein) && highProteinOnly}
+              disabled={!badgeRules.highProtein} onChange={(event) => setHighProteinOnly(event.target.checked)} />
+            고단백만
           </label>
-        </div>
-
-        {/* 알레르기 제외를 켰을 때만 마이페이지에서 읽어 온 성분을 적용한다 */}
-        <div className="mt-4 flex flex-wrap gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            맛 검색
-            <input
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              placeholder="맛 이름이나 재료로 검색"
-              className="rounded-md border px-3 py-2"
-            />
+          <label className={filterBox}>
+            <input type="checkbox" checked={hideSoldOut} onChange={(event) => setHideSoldOut(event.target.checked)} />
+            품절 빼기
           </label>
-          <div className="flex flex-col justify-center gap-1 text-sm">
-            <label className="inline-flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={excludeMemberAllergens}
-                onChange={(event) =>
-                  setExcludeMemberAllergens(event.target.checked)
-                }
-              />
-              알레르기 제외
-            </label>
-            {excludeMemberAllergens &&
-              (memberAllergens.length > 0 ? (
-                <p className="text-zinc-500">
-                  제외 성분 {memberAllergens.join(", ")}
-                </p>
+          <details className="relative">
+            <summary className={`${filterBox} list-none [&::-webkit-details-marker]:hidden ${excludedAllergens.length ? "border-primary bg-pink-50" : ""}`}>
+              알레르기 빼기
+              {excludedAllergens.length > 0 && <span>({new Set(excludedAllergens).size})</span>}
+              <span aria-hidden="true">⌄</span>
+            </summary>
+            <div className="absolute left-0 z-20 mt-2 w-max max-w-56 space-y-3 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-lg sm:left-auto sm:right-0">
+              {memberAllergens.length > 0 ? (
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={excludeMemberAllergens}
+                    onChange={(event) => setExcludeMemberAllergens(event.target.checked)} />
+                  내 알레르기 제외 ({memberAllergens.join(", ")})
+                </label>
               ) : (
-                <Link href="/mypage" className="underline">
-                  마이페이지에서 제외할 성분 선택하기
-                </Link>
-              ))}
-          </div>
+                <Link href="/mypage" className="block underline">마이페이지에서 성분 설정하기</Link>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                {ALLERGENS.map((name) => (
+                  <label key={name} className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={excludedAllergens.includes(name)}
+                      disabled={excludeMemberAllergens && memberAllergens.includes(name)}
+                      onChange={(event) => setExcluded(event.target.checked
+                        ? [...excluded, name]
+                        : excluded.filter((item) => item !== name))}
+                    />
+                    {name}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </details>
+          {/* 검색어나 필터를 바꿀 때마다 실제로 보이는 카드 수를 센다 */}
+          <p aria-live="polite" className="ml-auto text-sm">총 <strong>{visibleFlavors.length}개</strong></p>
         </div>
 
         {visibleFlavors.length === 0 && (
@@ -421,7 +448,7 @@ export default function FlavorPicker({
             <div className="mt-2">
               <div className="flex justify-between text-sm">
                 <span>저당 게이지 (당류)</span>
-                <span className={isSugarOver ? "text-red-600" : "text-zinc-600"}>
+                <span className={isSugarOver ? "text-red-600" : "text-blue-600"}>
                   {nutrition.sugar.toFixed(1)}g / {sugarGoalG}g
                 </span>
               </div>
@@ -436,7 +463,7 @@ export default function FlavorPicker({
                 className="mt-1 h-2 overflow-hidden rounded-full border bg-zinc-100"
               >
                 <div
-                  className={`h-full rounded-full ${isSugarOver ? "bg-red-500" : "bg-zinc-500"}`}
+                  className={`h-full rounded-full ${isSugarOver ? "bg-red-600" : "bg-blue-600"}`}
                   style={{ width: `${sugarPercent}%` }}
                 />
               </div>
