@@ -47,7 +47,32 @@ export default function LoginPage() {
         await new Promise((resolve) => setTimeout(resolve, 1000));
         // ✏️ 화면에 "✓ 로그인에 성공했습니다."
         showToast(result.message);
-        router.push("/"); // ✅ 메인으로 이동
+        // 로그인 URL에서 돌아갈 페이지 주소를 가져옴
+        const next = new URLSearchParams(window.location.search).get("next");
+
+        // 기본 이동 위치는 메인페이지
+        let destination = "/";
+
+        // 외부 사이트로 이동하지 않도록 내부 주소만 허용
+        if (next?.startsWith("/") && !next.startsWith("//")) {
+          try {
+            const target = new URL(next, window.location.origin);
+
+            if (
+              target.origin === window.location.origin &&
+              !target.pathname.startsWith("//") &&
+              target.pathname !== "/login"
+            ) {
+              destination = target.pathname + target.search + target.hash;
+            }
+          } catch {
+            // 잘못된 주소이면 기본 이동 위치 유지
+          }
+        }
+
+        // 로그인 성공 후 기존 페이지로 복귀
+        router.replace(destination);
+
         router.refresh(); // ✅ 로그인 상태 반영
       } else {
         // ✏️ 화면에 "! 이메일 또는 비밀번호가 일치하지 않습니다."

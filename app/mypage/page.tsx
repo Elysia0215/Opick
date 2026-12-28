@@ -46,9 +46,10 @@ export default async function Mypage({
   // 현재 로그인한 회원 정보 조회하기
   const user = await getCurrentUser();
 
-  // 로그인하지 않은 경우 로그인 페이지로 이동
+  // 로그인하지 않은 회원은 로그인 페이지로 이동
+  // next에 원래 방문하려던 페이지 주소를 전달
   if (!user) {
-    redirect("/login");
+    redirect("/login?next=/mypage");
   }
   const allergyResult = await pool.query(
     `SELECT allergen
@@ -212,11 +213,10 @@ export default async function Mypage({
                     <div key={status} className="flex items-center gap-2">
                       {/* 현재 주문 상태 강조 */}
                       <span
-                        className={`rounded-full border px-3 py-2 text-sm ${
-                          orderStatusLabels[recentOrder.order_status] === status
+                        className={`rounded-full border px-3 py-2 text-sm ${orderStatusLabels[recentOrder.order_status] === status
                             ? "bg-primary text-white"
                             : "bg-white text-gray-500"
-                        }`}
+                          }`}
                       >
                         {status}
                       </span>
@@ -606,11 +606,10 @@ export default async function Mypage({
             <a
               key={pageNumber}
               href={`/mypage?period=${selectedPeriod}&page=${pageNumber}`}
-              className={`border rounded-lg px-4 py-2 ${
-                currentPage === pageNumber
+              className={`border rounded-lg px-4 py-2 ${currentPage === pageNumber
                   ? "bg-primary text-white"
                   : "bg-white"
-              }`}
+                }`}
             >
               {pageNumber}
             </a>
