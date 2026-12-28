@@ -114,6 +114,7 @@ export default async function AdminMemberPage({
               <th>이메일</th>
               <th>전화번호</th>
               <th>가입일</th>
+              <th>탈퇴일</th>
               <th>권한</th>
               <th>상태</th>
               <th>상세</th>
@@ -126,8 +127,8 @@ export default async function AdminMemberPage({
             {/* 검색 조건에 맞는 회원이 없을 때 안내 메시지 표시 */}
             {members.length === 0 && (
               <tr>
-                {/* 회원이 없으면 9개 열을 합쳐 안내 메시지 표시 */}
-                <td colSpan={9} className="py-10 text-center text-gray-400">
+                {/* 회원이 없으면 10개 열을 합쳐 안내 메시지 표시 */}
+                <td colSpan={10} className="py-10 text-center text-gray-400">
                   {keyword ? "검색 결과가 없습니다." : "등록된 회원이 없습니다."}
                 </td>
               </tr>
@@ -147,6 +148,16 @@ export default async function AdminMemberPage({
                   {new Date(member.created_at).toLocaleDateString("ko-KR", {
                     timeZone: "Asia/Seoul",
                   })}
+                </td>
+
+                {/* 탈퇴한 회원의 탈퇴 날짜 표시 */}
+                {/* 탈퇴하지 않은 회원은 '-'로 표시 */}
+                <td>
+                  {member.withdrawn_at
+                    ? new Date(member.withdrawn_at).toLocaleDateString("ko-KR", {
+                      timeZone: "Asia/Seoul",
+                    })
+                    : "-"}
                 </td>
                 {/* 회원 권한에 따라 관리자 또는 일반 회원 표시 */}
                 <td>{member.role === "admin" ? "관리자" : "일반 회원"}</td>

@@ -111,6 +111,16 @@ export default async function AdminMemberDetailPage({
               timeZone: "Asia/Seoul",
             })}
           </p>
+          {/* 탈퇴한 회원의 탈퇴일을 한국 시간 기준으로 표시 */}
+          {/* 탈퇴 기록이 없는 회원은 '-'로 표시 */}
+          <p>
+            탈퇴일:{" "}
+            {member.withdrawn_at
+              ? new Date(member.withdrawn_at).toLocaleDateString("ko-KR", {
+                timeZone: "Asia/Seoul",
+              })
+              : "-"}
+          </p>
 
           {/* 회원이 등록한 알레르기 목록 */}
           <p>내 알레르기: {member.allergens.join(", ") || "미등록"}</p>

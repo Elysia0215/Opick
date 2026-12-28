@@ -44,7 +44,7 @@ export default function HomeBanner({
     const flavor = flavors[index % Math.max(flavors.length, 1)];
 
     return (
-        <section className="relative rounded-2xl border border-gray-200 bg-white p-6 md:p-10">
+        <section className="relative rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 md:p-10">
 
             {/* 아이스크림 소개 및 이미지 영역 */}
             <div
@@ -58,11 +58,11 @@ export default function HomeBanner({
                         FLAVOR OF THE MONTH
                     </p>
 
-                    <h1 className="mt-3 text-4xl font-bold">
+                    <h1 className="mt-3 text-2xl sm:text-3xl md:text-4xl font-bold">
                         {flavor?.flavor_name ?? "달콤한 하루, OPICK"}
                     </h1>
 
-                    <p className="mt-4 text-lg">
+                    <p className="mt-4 text-sm sm:text-base md:text-lg">
                         {flavor?.description ?? "오늘은 어떤 맛을 골라볼까요?"}
                     </p>
 
@@ -87,7 +87,7 @@ export default function HomeBanner({
 
                 {/* 현재 선택된 아이스크림 이미지 */}
                 {flavor?.image_url && (
-                    <div className="flex min-h-64 w-full items-center justify-center rounded-xl bg-surface p-6 lg:w-1/2">
+                    <div className="flex min-h-44 sm:min-h-64 w-full items-center justify-center rounded-xl bg-surface p-6 lg:w-1/2">
                         <Image
                             src={flavor.image_url}
                             alt={flavor.flavor_name}
