@@ -65,7 +65,7 @@ export default async function CategoryChart({ period }: { period: Period }) {
   // #endregion
 
   // --------------------------테스트 ----------------------------------------------------------
-  await new Promise((resolve) => setTimeout(resolve, 2000)); // ✅ 두기 (🧪 나중에 지우기)
+  await new Promise((resolve) => setTimeout(resolve, 1000)); // ✅ 두기 (🧪 나중에 지우기)
   // --------------------------테스트 ----------------------------------------------------------
 
   const { rows } = await pool.query<CategoryRow>(
