@@ -3,8 +3,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
-// 페이지 이동 중 아이스크림 로딩 화면 (현정)
-import LoadingOverlay from "./components/LoadingOverlay";
 // 관리자 화면(/admin)에서는 감싼 내용을 숨기는 컴포넌트 (main)
 import HideOnAdmin from "./components/HideOnAdmin";
 // 모든 페이지에서 공통 토스트 알림을 사용할 수 있도록 연결
@@ -34,9 +32,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {/* 전체 페이지에 토스트 메시지 기능 제공 */}
         <ToastProvider>
-          {/* 공통 로딩 화면 */}
-          <LoadingOverlay />
-
           {/* 관리자 화면에서는 헤더 숨김 */}
           <HideOnAdmin>
             <Header />

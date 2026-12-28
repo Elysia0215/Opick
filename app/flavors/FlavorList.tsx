@@ -297,19 +297,19 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
 
       {/* 페이지 버튼 [이전] 1 2 3 [다음] */}
       {sorted.length > 0 && (
-        <div className="flex justify-center gap-3 mt-8">
+        <div className="flex justify-center gap-2 mt-8">
           <button
             onClick={() => setPage(page - 1)}
             disabled={page === 1}
-            className="border rounded-md border-gray-200 px-2 py-1 hover:bg-pink-300 disabled:opacity-40"
+            className="admin-btn admin-btn-small"
           >
-            [이전]
+            이전
           </button>
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
             <button
               key={num}
               onClick={() => setPage(num)}
-              className={`border rounded-md border-gray-200 px-2 py-1 ${num === page ? "bg-gray-700 text-white" : "hover:bg-pink-300"}`}
+              className={`admin-btn admin-btn-small ${num === page ? "border-primary bg-primary text-white hover:bg-primary" : ""}`}
             >
               {num}
             </button>
@@ -317,9 +317,9 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
           <button
             onClick={() => setPage(page + 1)}
             disabled={page === totalPages}
-            className="border rounded-md border-gray-200 px-2 py-1 hover:bg-pink-300 disabled:opacity-40"
+            className="admin-btn admin-btn-small"
           >
-            [다음]
+            다음
           </button>
         </div>
       )}
