@@ -8,13 +8,17 @@ import { useRouter } from "next/navigation";
 // 로그인 처리 중인지 기억하기
 import { useState } from "react";
 // 기존 우주선 로딩 컴포넌트 재사용
-import Loading from "../loading";
+import Loading from "../components/Loading"; // ✏️ 옮긴 위치 - 로그인때만 실행
+import { useToast } from "../components/ToastProvider"; // ➕ 공통 알림
 
 export default function LoginPage() {
   // 로그인 성공 후 다른 페이지로 이동하기
   const router = useRouter();
   // 로그인 처리 중인지 상태 관리하기
   const [loading, setLoading] = useState(false);
+  // ➕ 사이트 안에서 알림을 띄우는 함수
+  const showToast = useToast();
+
   async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
     // 폼 제출 시 브라우저의 기본 새로 고침 방지
     event.preventDefault();
@@ -26,29 +30,33 @@ export default function LoginPage() {
     const email = formData.get("email");
     const password = formData.get("password");
     // 이메일 or 비밀번호를 각각 가져오기
+
     if (!email || !password) {
-      alert("이메일과 비밀번호를 입력해주세요.");
-      return; // 함수  실행 중단
+      // ✏️ alert → showToast. "error" = 빨간 느낌표
+      showToast("이메일과 비밀번호를 입력해주세요.", "error");
+      return; // ✅ 함수 실행 중단
     }
-    setLoading(true);
+    setLoading(true); // ✅ 우주선 켜기
 
     try {
-      // 서버에 로그인 정보를 전달하고 결과 기다리기
+      // ✅ 서버에 로그인 정보를 전달하고 결과 기다리기
       const result = await login(formData);
-      // 서버에서 받은 결과 메세지 출력
-      alert(result.message);
-      // 로그인에 성공하면 메인 페이지로 이동
+
       if (result.success) {
-        router.push("/");
-        // 로그인 상태를 반영하도록 서버 화면 갱신
-        router.refresh();
+        // ➕ 우주선 1.2초 더 보여 주기 (전구 0.6초 × 2바퀴)
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        // ✏️ 화면에 "✓ 로그인에 성공했습니다."
+        showToast(result.message);
+        router.push("/"); // ✅ 메인으로 이동
+        router.refresh(); // ✅ 로그인 상태 반영
+      } else {
+        // ✏️ 화면에 "! 이메일 또는 비밀번호가 일치하지 않습니다."
+        showToast(result.message, "error");
+        setLoading(false); // ✅ 우주선 끄고 다시 입력
       }
     } catch {
-      // 서버 요청 중 오류가 발생하면 실행
-      alert("로그인 중 오류가 발생했습니다.");
-    } finally {
-      // 성공하든 실패하든 로그인 처리 종료
-      setLoading(false);
+      showToast("로그인 중 오류가 발생했습니다.", "error"); // ✏️
+      setLoading(false); // ✅ 우주선 끄기
     }
   }
 
