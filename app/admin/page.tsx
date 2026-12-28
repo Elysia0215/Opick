@@ -31,13 +31,13 @@ import RecentOrders from "./_dashboard/RecentOrders"; // ➕ 최근 주문 5건 
 
 type Summary = {
   member_count: number; // 회원 수
-  new_member_count: number; // 최근 7일 새 회원
+  new_member_count: number; // 고른 기간(7일 또는 30일)의 새 회원
   flavor_count: number; // 맛 수
   sold_out_count: number; // 품절
   hidden_count: number; // 숨김
   today_order_count: number; // 오늘 주문
-  week_order_count: number; // 최근 7일 주문
-  week_sales: number; // 최근 7일 매출
+  period_order_count: number; // 고른 기간의 주문
+  period_sales: number; // 고른 기간의 매출
 };
 
 // ✏️ searchParams = 주소 뒤 ? 값. /admin?days=30 → { days: "30" }
@@ -59,7 +59,7 @@ export default async function AdminPage({
   // "한국 날짜로 오늘이 며칠인지 정하고, 회원 · 맛 · 주문을 세어서 숫자 8개를 한 줄로 줘"
   //
   // 결과는 딱 한 줄 (숫자는 예시)
-  // member_count | new_member_count | flavor_count | ... | week_sales
+  // member_count | new_member_count | flavor_count | ... | period_sales
   //     12       |        3         |      37      | ... |   32911
   // #endregion
 
@@ -96,14 +96,16 @@ export default async function AdminPage({
   //   ✅ 9시간 더하면   12/24 08:00 (오늘)
   // #endregion
 
-  // #region 🦄 5. 왜 today.day - 6 인가 (최근 7일)
-  // 오늘이 12/24면 12/24 - 6 = 12/18
-  // 18, 19, 20, 21, 22, 23, 24 → 오늘까지 넣어서 7일
+  // #region 🦄 5. 왜 today.day - ($1::int - 1) 인가 (고른 기간)
+  // $1 = 아래 [period]의 값이 들어오는 자리. 7 또는 30
+  // 7일:  오늘이 12/24면 12/24 - 6 = 12/18  → 18일부터 오늘까지 넣어서 7일
+  // 30일: 오늘이 12/29면 12/29 - 29 = 11/30 → 11/30부터 오늘까지 넣어서 30일
   // #endregion
 
   // pool.query<Summary>( ) = SQL을 DB에 보내기. <Summary> = 결과 한 줄의 모양
   // 백틱 안에서 -- 뒤는 SQL 주석이라 실행에 영향 없음
-  const result = await pool.query<Summary>(`
+  const result = await pool.query<Summary>(
+    `
     -- ───── 준비 ① today = 오늘 날짜 한 칸짜리 표 ─────
     WITH today AS (
       -- 지금 시각(now)을 한국 시각으로 바꾸고, 날짜만 남겨서, day라고 부름
@@ -124,9 +126,9 @@ export default async function AdminPage({
       (SELECT COUNT(*) FROM members WHERE is_active AND role = 'user')::int
         AS member_count,
 
-      -- [최근 7일 새 회원] 위 조건 + 가입한 날이 6일 전부터 오늘까지
+      -- [고른 기간의 새 회원] 위 조건 + 가입한 날이 기간 안
       (SELECT COUNT(*) FROM members WHERE is_active AND role = 'user'
-        AND (created_at + interval '9 hours')::date >= today.day - 6)::int
+        AND (created_at + interval '9 hours')::date >= today.day - ($1::int - 1))::int
         AS new_member_count,
 
       -- [맛 수] 맛 표의 모든 줄
@@ -145,18 +147,20 @@ export default async function AdminPage({
       (SELECT COUNT(*) FROM korean_orders WHERE day = today.day)::int
         AS today_order_count,
 
-      -- [최근 7일 주문] 날짜가 6일 전부터 오늘까지
-      (SELECT COUNT(*) FROM korean_orders WHERE day >= today.day - 6)::int
-        AS week_order_count,
+      -- [고른 기간의 주문] 날짜가 기간 첫날부터 오늘까지
+      (SELECT COUNT(*) FROM korean_orders WHERE day >= today.day - ($1::int - 1))::int
+        AS period_order_count,
 
-      -- [최근 7일 매출] 같은 주문의 금액을 모두 더함. 없으면 0
+      -- [고른 기간의 매출] 같은 주문의 금액을 모두 더함. 없으면 0
       (SELECT COALESCE(SUM(total_price), 0) FROM korean_orders
-        WHERE day >= today.day - 6)::int
-        AS week_sales
+        WHERE day >= today.day - ($1::int - 1))::int
+        AS period_sales
 
     -- ④ today 표가 한 줄이라 결과도 한 줄. 위에서 today.day를 쓸 수 있게 해 줌
     FROM today
-  `);
+  `,
+    [period], // $1 자리에 들어갈 값. 7 또는 30
+  );
 
   // 답이 한 줄이라 [0] = 첫 번째 줄
   const summary = result.rows[0];
@@ -169,7 +173,7 @@ export default async function AdminPage({
     {
       label: "회원 수",
       value: `${summary.member_count.toLocaleString("ko-KR")}명`,
-      sub: `최근 7일 새 회원 ${summary.new_member_count}명`,
+      sub: `최근 ${period}일 새 회원 ${summary.new_member_count}명`,
     },
     {
       label: "맛 수",
@@ -179,12 +183,12 @@ export default async function AdminPage({
     {
       label: "오늘 주문",
       value: `${summary.today_order_count}건`,
-      sub: `최근 7일 ${summary.week_order_count}건`,
+      sub: `최근 ${period}일 ${summary.period_order_count}건`,
     },
     {
       label: "매출",
-      value: `${summary.week_sales.toLocaleString("ko-KR")}원`,
-      sub: "최근 7일 합계 (취소 제외)",
+      value: `${summary.period_sales.toLocaleString("ko-KR")}원`,
+      sub: `최근 ${period}일 합계 (취소 제외)`,
     },
   ];
 
@@ -222,7 +226,7 @@ export default async function AdminPage({
         ))}
       </div>
 
-      {/* ➕ 🏷️ 화면에  기간 [7일] [30일]. 아래 차트 3개의 기간을 같이 바꿈 */}
+      {/* ➕ 🏷️ 화면에  기간 [7일] [30일]. 위 카드와 아래 차트 3개의 기간을 같이 바꿈 */}
       {/* mt-6 = 카드와 24px 띄우기 */}
       <div className="mt-6">
         <PeriodTabs period={period} />
