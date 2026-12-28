@@ -9,7 +9,7 @@ export default async function Header() {
   // 현재 로그인한 회원 정보 조회하기
   const user = await getCurrentUser();
   return (
-    <header className="sticky top-0 z-50 flex items-center bg-white px-10 py-5 shadow-sm">
+    <header className="sticky top-0 z-50 flex flex-wrap items-center gap-3 bg-white px-4 py-3 shadow-sm xl:flex-nowrap xl:px-10 xl:py-5">
       {/*로고 클릭 시 메인 페이지로 이동*/}
       {/* 공통 브랜드 로고: 클릭하면 메인 페이지로 이동 */}
       <Link href="/" prefetch={false} className="flex shrink-0 items-center">
@@ -20,12 +20,12 @@ export default async function Header() {
           alt="OPICK 로고"
           width={2172}
           height={724}
-          className="h-16 w-auto object-contain"
+          className="h-12 md:h-16 w-auto object-contain"
         />
       </Link>
 
       {/* 가운데 메뉴 */}
-      <nav className="flex gap-8 font-semibold ml-12">
+      <nav className="flex w-full justify-center gap-4 text-sm font-semibold xl:w-auto xl:ml-6 xl:text-base">
         <Link href="/flavors" prefetch={false}>
           전체 메뉴
         </Link>
@@ -38,7 +38,7 @@ export default async function Header() {
       </nav>
 
       {/* 오른쪽 메뉴 */}
-      <div className="flex items-center gap-5 ml-auto">
+      <div className="flex w-full flex-wrap items-center justify-center gap-3 xl:w-auto xl:ml-auto xl:justify-end">
         {/* 관리자(role이 admin)일 때만 [관리자] 버튼 표시 */}
         {user?.role === "admin" && (
           <Link
@@ -54,16 +54,14 @@ export default async function Header() {
         <form
           action="/flavors"
           method="get"
-          className="flex items-center gap-1 rounded-full
-    border border-pink-200 bg-white p-1"
+          className="flex w-full sm:w-auto items-center gap-1 rounded-full border border-pink-200 bg-white p-1"
         >
           <input
             type="search"
             name="q"
             placeholder="맛 이름 · #해시태그"
             aria-label="맛 검색 또는 해시태그 검색"
-            className="w-44 bg-transparent px-3 py-2
-      text-sm outline-none"
+            className="min-w-0 flex-1 sm:w-44 bg-transparent px-3 py-2 text-sm outline-none"
           />
 
           <button

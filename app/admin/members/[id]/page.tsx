@@ -2,6 +2,8 @@ import { requireAdmin } from "@/lib/admin";
 import { pool } from "@/lib/db";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+// 회원 상태 변경 버튼 불러오기
+import MemberStatusButton from "./MemberStatusButton";
 
 // 상세 페이지에서 사용할 회원 정보 타입
 type MemberDetail = {
@@ -66,6 +68,17 @@ export default async function AdminMemberDetailPage({
           하루 당류 목표: {member.sugar_goal_g ?? "-"}
           {member.sugar_goal_g != null ? "g" : ""}
         </p>
+        {/* 일반 회원만 활성화 및 비활성화 가능 */}
+        {member.role !== "admin" ? (
+          <MemberStatusButton
+            memberId={member.member_id}
+            isActive={member.is_active}
+          />
+        ) : (
+          <p className="text-sm text-gray-500">
+            관리자 계정의 상태는 변경할 수 없습니다.
+          </p>
+        )}
       </section>
 
       {/* 회원 목록으로 돌아가는 버튼 */}
