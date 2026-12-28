@@ -22,6 +22,7 @@ import SalesChart from "./_dashboard/SalesChart"; // 관리자 대시보드
 import CategoryChart from "./_dashboard/CategoryChart"; // ➕ 도넛
 import { ChartSkeleton } from "./_dashboard/ChartStates"; // ➕ 회색 막대. { } = 파일에서 골라 가져오기
 import { Suspense } from "react"; // ➕ 기다리는 화면을 보여 주는 태그
+import NutritionChart from "./_dashboard/NutritionChart"; // ➕ 성분 비교 막대
 
 // ───── DB에서 받는 숫자 모양 ─────
 
@@ -240,6 +241,10 @@ export default async function AdminPage() {
           </Suspense>
         </div>
       </div>
+      {/* ➕ 🏷️ 맨 아래 넓은 상자: 당류 · 단백질 · 포화지방 · 나트륨 비교 */}
+      <Suspense fallback={<ChartSkeleton title="카테고리별 성분 비교" />}>
+        <NutritionChart />
+      </Suspense>
     </>
   );
 }
