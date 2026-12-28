@@ -3,9 +3,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addToCart, MissingCartItemError, replaceCartItem } from "@/features/cart/cart";
-import { checkOrderFlavors } from "../actions";
+import { checkOrderOptions } from "../actions";
 import { updatePreviewCart } from "@/features/cart/preview-cart";
 import {
   calculateOrderTotals,
@@ -40,7 +40,23 @@ export default function ToppingPicker({
   const router = useRouter();
   const { size, container, flavors } = selection;
   // 수정하러 왔으면 장바구니에서 고른 토핑부터 보여 준다
-  const [toppingIds, setToppingIds] = useState(initialToppingIds);
+  const [pickedIds, setToppingIds] = useState(initialToppingIds);
+  // 판매를 중지한 토핑은 지금 고른 목록과 합계에서 빼고 담을 때도 넘기지 않는다
+  const toppingIds = pickedIds.filter((id) => toppings.some((item) => item.id === id));
+  if (toppingIds.length !== pickedIds.length) setToppingIds(toppingIds);
+
+  useEffect(() => {
+    // 관리자가 다른 탭에서 저장하거나 주문 창으로 돌아오면 최신 가격과 성분을 가져온다
+    // 화면을 다시 읽어도 판매 중인 토핑은 고른 상태로 남아 있다
+    const refresh = () => router.refresh();
+    const channel = "BroadcastChannel" in window ? new BroadcastChannel("opick-toppings") : null;
+    channel?.addEventListener("message", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      channel?.close();
+      window.removeEventListener("focus", refresh);
+    };
+  }, [router]);
   const flavorIds = flavors.map((flavor) => flavor.id);
   // 뒤로 갔다가 돌아와도 방금 고른 토핑이 남아 있게 주소로 넘긴다
   const previousQuery = makeOrderQuery(size.id, container?.id ?? null, flavorIds, {
@@ -75,10 +91,11 @@ export default function ToppingPicker({
     setCartError("");
 
     try {
-      // 토핑을 고르는 사이 품절됐으면 장바구니에 담기 전에 멈춘다
-      const flavorError = await checkOrderFlavors(memberId, flavorIds);
-      if (flavorError) {
-        setCartError(flavorError);
+      // 담기 전에 맛과 토핑이 아직 판매 중인지 확인하고 토핑 가격이 바뀌었으면 화면을 다시 읽는다
+      const optionError = await checkOrderOptions(memberId, flavorIds, selectedToppings);
+      if (optionError) {
+        setCartError(optionError);
+        router.refresh();
         setAdding(false);
         return;
       }
@@ -136,9 +153,19 @@ export default function ToppingPicker({
                 onClick={() => handleToggleTopping(topping.id)}
                 // 고른 토핑이면 aria-pressed가 true가 되고 배경색이 바뀐다
                 aria-pressed={toppingIds.includes(topping.id)}
-                className="cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 text-left text-zinc-900 shadow-sm transition hover:-translate-y-1 hover:border-pink-300 hover:shadow-lg aria-pressed:border-pink-500 aria-pressed:bg-pink-50"
+                className="relative cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 text-left text-zinc-900 shadow-sm transition hover:-translate-y-1 hover:border-pink-300 hover:shadow-lg aria-pressed:border-pink-500 aria-pressed:bg-pink-50"
               >
-                <span className="block font-bold text-pink-600">{topping.name}</span>
+                {/* 토핑을 누르면 카드 오른쪽 위에 체크가 생기고 다시 누르면 사라진다 */}
+                {/* 토핑 없이 버튼을 누르면 고른 번호가 전부 빠져서 체크도 같이 사라진다 */}
+                {toppingIds.includes(topping.id) && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-3 top-3 z-10 grid size-6 place-items-center rounded-full bg-pink-600 font-bold text-white"
+                  >
+                    ✓
+                  </span>
+                )}
+                <span className="block pr-7 font-bold text-pink-600">{topping.name}</span>
                 <span className="mt-1 block text-sm text-zinc-600">
                   {topping.nutrition.calories} kcal
                 </span>

@@ -22,6 +22,7 @@ type AdminOrdersPageProps = {
     error?: string;
     date?: string;
     page?: string;
+    q?: string;
   }>;
 };
 
@@ -50,6 +51,7 @@ const orderFilter = `
   LEFT JOIN public.members AS m ON m.member_id = o.member_id
   CROSS JOIN (SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')::date AS today) AS dates
   WHERE ($1::text IS NULL OR o.order_status = $1)
+    AND ($3::text IS NULL OR strpos(lower(o.order_no), lower($3)) > 0)
     AND o.created_at >= CASE $2::text
       WHEN 'today' THEN dates.today::timestamp AT TIME ZONE 'Asia/Seoul'
       WHEN 'yesterday' THEN (dates.today - 1)::timestamp AT TIME ZONE 'Asia/Seoul'
@@ -72,7 +74,7 @@ export default async function AdminOrdersPage({
   await requireAdmin();
 
   // 주소에서 받은 상태가 탭 목록에 없으면 전체 주문을 보여 준다
-  const { status, order, error, date, page } = await searchParams;
+  const { status, order, error, date, page, q } = await searchParams;
   const selectedStatus =
     typeof status === "string" && statusTabs.some((tab) => tab.value === status)
       ? status
@@ -80,7 +82,10 @@ export default async function AdminOrdersPage({
 
   const selectedDate =
     dateOptions.find((option) => option.value === date)?.value ?? "";
-  const filters = [selectedStatus || null, selectedDate];
+  // 주문번호 앞뒤에 공백이 붙어도 찾을 수 있게 먼저 공백을 지운다
+  // 주문번호와 검색어를 둘 다 소문자로 바꿔서 번호 일부만 입력해도 찾을 수 있다
+  const keyword = typeof q === "string" ? q.trim() : "";
+  const filters = [selectedStatus || null, selectedDate, keyword || null];
   const requestedPage = parseOrderId(page) ?? 1;
   const {
     rows: [{ count }],
@@ -105,6 +110,7 @@ export default async function AdminOrdersPage({
     status: selectedStatus,
     date: selectedDate,
     page: currentPage,
+    keyword,
   };
 
   const { rows: orders } = await pool.query<OrderRow>(
@@ -118,7 +124,7 @@ export default async function AdminOrdersPage({
         o.order_status
       ${orderFilter}
       ORDER BY o.created_at DESC, o.order_id DESC
-      LIMIT $3 OFFSET $4
+      LIMIT $4 OFFSET $5
     `,
     [...filters, pageSize, (currentPage - 1) * pageSize],
   );
@@ -131,6 +137,32 @@ export default async function AdminOrdersPage({
       <h1 id="admin-orders-title" className="text-2xl font-bold">
         주문 관리
       </h1>
+
+      {/* 검색할 때는 고른 상태와 날짜만 같이 보내고 첫 페이지부터 다시 보여 준다 */}
+      <form action="/admin/orders" method="get" role="search" className="mt-4 flex flex-wrap items-center gap-2">
+        {selectedStatus && <input type="hidden" name="status" value={selectedStatus} />}
+        {selectedDate && <input type="hidden" name="date" value={selectedDate} />}
+        <input
+          key={keyword}
+          type="search"
+          name="q"
+          defaultValue={keyword}
+          placeholder="주문번호 전체 또는 일부 입력"
+          aria-label="주문번호 검색"
+          className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm sm:w-72"
+        />
+        <button type="submit" className="h-10 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white">
+          검색
+        </button>
+        {keyword && (
+          <Link
+            href={orderListHref({ ...listQuery, keyword: "", page: 1 })}
+            className="rounded-lg border px-3 py-2 text-sm"
+          >
+            검색 초기화
+          </Link>
+        )}
+      </form>
 
       {/* 탭을 누르면 주소의 상태가 바뀌고 서버가 주문을 다시 읽는다 */}
       <nav aria-label="주문 상태 필터" className="mt-4 flex flex-wrap gap-2">
@@ -175,7 +207,7 @@ export default async function AdminOrdersPage({
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,24rem)]">
         {orders.length === 0 ? (
           <p className="mt-4">
-            {selectedStatus || selectedDate
+            {keyword || selectedStatus || selectedDate
               ? "선택한 조건에 맞는 주문이 없어요."
               : "등록된 주문이 없어요."}
           </p>
@@ -232,7 +264,7 @@ export default async function AdminOrdersPage({
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        {/* 현재 상태 필터는 두고 오른쪽에 열 주문만 바꾼다 */}
+                        {/* 검색어와 상태와 날짜와 페이지를 유지하면서 오른쪽에 열 주문만 바꾼다 */}
                         <Link
                           href={orderListHref(listQuery, order.order_id)}
                           aria-label={`${order.order_no} 상세`}
