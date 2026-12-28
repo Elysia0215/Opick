@@ -215,9 +215,11 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
     <main className="max-w-7xl mx-auto px-6 py-8">
       {/* 1. 메인 배너 */}
       <section
-        className="relative flex items-center 
-                          justify-between bg-surface 
-                          rounded-3xl overflow-hidden min-h-300px px-12"
+        className="relative flex flex-col lg:flex-row
+          items-center justify-between gap-8
+        bg-white border border-gray-200
+          rounded-2xl overflow-hidden
+          min-h-80 p-6 md:p-10"
       >
         {/* 배너 왼쪽 소개 문구 */}
         <div>
@@ -234,16 +236,44 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
           <p className="mt-4 text-lg">
             {monthlyFlavor?.description ?? "오늘은 어떤 맛을 골라볼까요?"}
           </p>
+          {/* 메인 배너에서 주문 및 전체 메뉴로 이동 */}
+          <div className="flex flex-wrap items-center gap-3 mt-6">
+            <Link
+              href="/order"
+              prefetch={false}
+              className="rounded-lg bg-primary text-white
+      px-6 py-3 text-sm font-semibold
+      hover:brightness-95 transition"
+            >
+              주문하기 →
+            </Link>
+
+            <Link
+              href="/flavors"
+              prefetch={false}
+              className="rounded-lg border border-gray-200
+      bg-white px-6 py-3 text-sm font-semibold
+      hover:bg-gray-50 transition"
+            >
+              전체 메뉴
+            </Link>
+          </div>
         </div>
-        {/* 배너 오른쪽 이미지 */}
+        {/*몌인 베너 아이스크림 이미지 영역*/}
         {monthlyFlavor?.image_url && (
-          <Image
-            src={monthlyFlavor.image_url}
-            alt={monthlyFlavor.flavor_name}
-            width={288}
-            height={288}
-            className="w-72 h-72 object-contain"
-          />
+          <div
+            className="w-full lg:w-1/2 shrink-0
+    min-h-64 rounded-xl bg-surface
+    flex items-center justify-center p-6"
+          >
+            <Image
+              src={monthlyFlavor.image_url}
+              alt={monthlyFlavor.flavor_name}
+              width={288}
+              height={288}
+              className="w-full max-w-72 h-auto object-contain"
+            />
+          </div>
         )}
       </section>
       {/* 이달의 맛 목록 영역 */}
@@ -275,9 +305,9 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
               href={`/flavors/${flavor.flavor_id}`}
               prefetch={false}
               className="flex items-center gap-3
-          rounded-2xl border border-pink-100
-          bg-white p-3 hover:shadow-md
-          transition-all"
+                rounded-2xl border border-gray-200
+              bg-white p-3 hover:shadow-md
+              transition-all"
             >
               {/* 아이스크림 이미지 */}
               {flavor.image_url && (
@@ -326,14 +356,13 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
       </section>
 
       {/* 2. 오늘의 색깔 */}
-      <section className="mt-12 bg-[#FFF7F9] rounded-3xl p-8">
+      <section className="mt-10 bg-surface rounded-2xl p-5 sm:p-8">
+        {" "}
         {/* 제목 영역 */}
         <h2 className="text-2xl font-bold">오늘의 색깔</h2>
-
         <p className="text-sm text-gray-500 mt-2">
           오늘 끌리는 색상의 아이스크림을 만나보세요.
         </p>
-
         {/* 색상 선택 버튼 목록 */}
         {/* scroll={false}: 페이지 이동 시 현재 스크롤 위치 유지 */}
         {/* 색상 버튼들을 가로로 배치하는 영역 */}
@@ -368,12 +397,10 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
             >
               {/* 몽글몽글한 아이스크림 스쿱 */}
               <span
-                className={`block p-2 rounded-2xl transition-all
-                   group-hover:-translate-y-2 ${
-                     selectedColor === color.color_id
-                       ? "bg-pink-100 ring-2 ring-primary"
-                       : ""
-                   }`}
+                className={`block p-2 transition-all
+                  group-hover:-translate-y-2 ${
+                    selectedColor === color.color_id ? "scale-110" : ""
+                  }`}
               >
                 <svg viewBox="0 0 80 72" className="w-16 h-16">
                   {/* 바닥 그림자 */}
@@ -512,7 +539,8 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
 
       {/* 3. 색상별 추천 맛 */}
       <section className="mt-6">
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-xl font-bold">
+          {" "}
           {isRandom
             ? "오늘의 럭키 스쿱"
             : selectedColor
@@ -542,7 +570,7 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
               key={flavor.flavor_id}
               prefetch={false}
               href={`/flavors/${flavor.flavor_id}`}
-              className="border border-gray-200 rounded-2xl p-4 hover:shadow-md transition"
+              className="border border-gray-200 bg-white rounded-2xl p-4 hover:shadow-md transition"
             >
               {/* DB에서 가져온 아이스크림 이미지 표시 */}
               <div className="h-48 bg-surface rounded-xl flex items-center justify-center">
@@ -568,9 +596,9 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
       </section>
 
       {/* 4. 취향 추천 맛 */}
-      <section className="mt-12">
+      <section className="mt-10">
+        {" "}
         <h2 className="text-2xl font-bold">취향 추천 맛</h2>
-
         {/* 취향 태그 선택 버튼 영역 */}
         {/* flex-wrap: 공간이 부족하면 다음 줄로 자동 배치 */}
         <div className="flex flex-wrap gap-3 mt-5">
@@ -623,12 +651,10 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
             );
           })}
         </div>
-
         {/* 추천 결과가 없는 경우 */}
         {recommendedFlavors.length === 0 && (
           <p className="mt-4 text-gray-500">해당 취향의 추천 맛이 없습니다.</p>
         )}
-
         {/* 취향에 맞는 아이스크림 카드 */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
           {recommendedFlavors.map((flavor) => (
@@ -636,7 +662,7 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
               key={flavor.flavor_id}
               href={`/flavors/${flavor.flavor_id}`}
               prefetch={false}
-              className="border rounded-2xl p-4 hover:shadow-md transition"
+              className="border border-gray-200 bg-white rounded-2xl p-4 hover:shadow-md transition"
             >
               <div className="h-48 bg-surface rounded-xl flex items-center justify-center">
                 {flavor.image_url && (
@@ -665,7 +691,7 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
         <Link
           href="/order"
           prefetch={false}
-          className="bg-secondary text-white px-12 py-4 rounded-full font-bold"
+          className="bg-primary text-white px-12 py-4 rounded-lg font-bold hover:brightness-95 transition"
         >
           주문하기
         </Link>
