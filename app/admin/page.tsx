@@ -17,6 +17,12 @@
 import { pool } from "@/lib/db"; // DB 연결
 import { requireAdmin } from "@/lib/admin"; // 관리자 검사
 
+import SalesChart from "./_dashboard/SalesChart"; // 관리자 대시보드
+
+import CategoryChart from "./_dashboard/CategoryChart"; // ➕ 도넛
+import { ChartSkeleton } from "./_dashboard/ChartStates"; // ➕ 회색 막대. { } = 파일에서 골라 가져오기
+import { Suspense } from "react"; // ➕ 기다리는 화면을 보여 주는 태그
+
 // ───── DB에서 받는 숫자 모양 ─────
 
 type Summary = {
@@ -202,6 +208,29 @@ export default async function AdminPage() {
           </div>
         ))}
       </div>
+
+      {/* #region 🖼️ 여기 화면 그림 */}
+      {/* [회원 수] [맛 수] [오늘 주문] [매출]   ← 위에 있는 카드 4개 */}
+      {/* ┌ 막대 차트 (주문 수 | 매출) ┐        ← SalesChart */}
+      {/* ┌ 카테고리 도넛 | 목록 ──────┐        ← CategoryChart */}
+      {/* #endregion */}
+
+      {/* #region 🦄 Suspense */}
+      {/* Suspense = 안쪽이 준비될 때까지 fallback을 대신 보여 주는 태그 */}
+      {/* fallback = 기다리는 동안 보여 줄 화면 → 회색 막대(ChartSkeleton) */}
+      {/* 순서: 회색 막대 → DB 답이 오면 → 진짜 차트로 바뀜 */}
+      {/* 차트마다 따로 감싸서 먼저 끝난 것부터 나옴 */}
+      {/* #endregion */}
+
+      {/* ✏️ 🏷️ 막대 차트 */}
+      <Suspense fallback={<ChartSkeleton title="주문 수 · 매출" />}>
+        <SalesChart period={7} />
+      </Suspense>
+
+      {/* ➕ 🏷️ 카테고리 도넛 */}
+      <Suspense fallback={<ChartSkeleton title="카테고리별 판매 비율" />}>
+        <CategoryChart period={7} />
+      </Suspense>
     </>
   );
 }
