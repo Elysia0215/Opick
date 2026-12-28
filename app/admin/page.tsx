@@ -17,6 +17,12 @@
 import { pool } from "@/lib/db"; // DB 연결
 import { requireAdmin } from "@/lib/admin"; // 관리자 검사
 
+import SalesChart from "./_dashboard/SalesChart"; // 관리자 대시보드
+
+import CategoryChart from "./_dashboard/CategoryChart"; // ➕ 도넛
+import { ChartSkeleton } from "./_dashboard/ChartStates"; // ➕ 회색 막대. { } = 파일에서 골라 가져오기
+import { Suspense } from "react"; // ➕ 기다리는 화면을 보여 주는 태그
+
 // ───── DB에서 받는 숫자 모양 ─────
 
 type Summary = {
@@ -36,53 +42,106 @@ export default async function AdminPage() {
 
   // ───── DB에서 숫자 세기 ─────
 
-  // #region 🦄 SQL 읽는 법
-  // COUNT(*)              = 줄 수 세기
-  // FILTER (WHERE 조건)    = 조건에 맞는 줄만 세기
-  // SUM(total_price)      = 금액 모두 더하기
-  // COALESCE(값, 0)        = 값이 없으면 0 (주문이 0건이면 SUM이 비어서)
-  // ::int                 = 숫자로 받기 (안 쓰면 "12" 글자로 옴)
-  // <> 'canceled'         = 취소한 주문은 빼기 (<> 는 "같지 않다")
+  // #region 🦄 1. 이 SQL이 하는 일 (한 줄 요약)
+  // "한국 날짜로 오늘이 며칠인지 정하고, 회원 · 맛 · 주문을 세어서 숫자 8개를 한 줄로 줘"
+  //
+  // 결과는 딱 한 줄 (숫자는 예시)
+  // member_count | new_member_count | flavor_count | ... | week_sales
+  //     12       |        3         |      37      | ... |   32911
   // #endregion
 
-  // #region 🦄 WITH = 이름 붙인 임시 표
-  // DB 시계는 한국보다 9시간 느림
-  //   ✅ + interval '9 hours'  한국 날짜로 셈
-  //   ❌ 그냥 쓰면              아침 9시 전 주문이 어제로 들어감
-  // today           오늘 날짜 하나 (한국)
-  // korean_orders   취소 뺀 주문 (금액, 한국 날짜)
-  // today.day - 6   오늘까지 7일 (12/24면 12/18부터)
+  // #region 🦄 2. 전체 구조
+  // WITH today AS ( ... ),          ① 준비: 오늘 날짜를 만들어 둠
+  //      korean_orders AS ( ... )   ② 준비: 취소 뺀 주문을 만들어 둠
+  // SELECT (세기 1) AS 이름1,        ③ 본문: 숫자 8개를 셈
+  //        (세기 2) AS 이름2, ...
+  // FROM today                      ④ 오늘 날짜가 한 줄이라 결과도 한 줄
   // #endregion
+
+  // #region 🦄 3. SQL 낱말 사전
+  // SELECT 칸 FROM 표     표에서 칸을 꺼냄
+  // WHERE 조건            조건에 맞는 줄만
+  // AND                  그리고 (둘 다 맞아야 함)
+  // AS 이름               결과에 이름 붙이기 → 코드에서 summary.이름 으로 씀
+  // WITH 이름 AS (...)    괄호 안의 결과를 임시 표로 만들어 이름 붙임
+  // COUNT(*)             줄 수 세기 (count = 세다)
+  // SUM(칸)              칸의 숫자를 모두 더하기 (sum = 합계)
+  // COALESCE(값, 0)       값이 비었으면(NULL) 0
+  //                      주문이 0건이면 SUM이 0이 아니라 NULL이라서 필요함
+  // <> 'canceled'        canceled와 같지 않다 (자바스크립트의 !==)
+  // >=                   크거나 같다. 날짜에서는 "그날부터 뒤로"
+  // now()                지금 시각
+  // ::date               날짜만 남기기. 2026-12-24 17:14 → 2026-12-24
+  // ::int                정수로 바꾸기. 안 쓰면 "12" 글자로 받아져서 계산이 꼬임
+  // interval '9 hours'   9시간이라는 시간 간격
+  // #endregion
+
+  // #region 🦄 4. 왜 9시간을 더하나
+  // DB는 세계 표준 시각(UTC)으로 적음. 한국은 9시간 빠름
+  // 한국 12/24 아침 8시 주문 → DB에는 12/23 23:00
+  //   ❌ 그냥 세면     12/23 주문 (어제)
+  //   ✅ 9시간 더하면   12/24 08:00 (오늘)
+  // #endregion
+
+  // #region 🦄 5. 왜 today.day - 6 인가 (최근 7일)
+  // 오늘이 12/24면 12/24 - 6 = 12/18
+  // 18, 19, 20, 21, 22, 23, 24 → 오늘까지 넣어서 7일
+  // #endregion
+
+  // pool.query<Summary>( ) = SQL을 DB에 보내기. <Summary> = 결과 한 줄의 모양
+  // 백틱 안에서 -- 뒤는 SQL 주석이라 실행에 영향 없음
   const result = await pool.query<Summary>(`
+    -- ───── 준비 ① today = 오늘 날짜 한 칸짜리 표 ─────
     WITH today AS (
+      -- 지금 시각(now)을 한국 시각으로 바꾸고, 날짜만 남겨서, day라고 부름
       SELECT (now() AT TIME ZONE 'Asia/Seoul')::date AS day
     ),
+
+    -- ───── 준비 ② korean_orders = 취소 뺀 주문 (금액, 한국 날짜) ─────
     korean_orders AS (
+      -- 주문 시각에 9시간을 더하고, 날짜만 남겨서, day라고 부름
       SELECT total_price, (created_at + interval '9 hours')::date AS day
-      FROM orders
-      WHERE order_status <> 'canceled'
+      FROM orders                          -- 주문 표에서
+      WHERE order_status <> 'canceled'     -- 취소가 아닌 것만
     )
+
+    -- ───── 본문 ③ 숫자 8개 세기 ─────
     SELECT
+      -- [회원 수] 탈퇴 안 했고(is_active) 관리자가 아닌 회원
       (SELECT COUNT(*) FROM members WHERE is_active AND role = 'user')::int
         AS member_count,
+
+      -- [최근 7일 새 회원] 위 조건 + 가입한 날이 6일 전부터 오늘까지
       (SELECT COUNT(*) FROM members WHERE is_active AND role = 'user'
         AND (created_at + interval '9 hours')::date >= today.day - 6)::int
         AS new_member_count,
 
+      -- [맛 수] 맛 표의 모든 줄
       (SELECT COUNT(*) FROM flavors)::int
         AS flavor_count,
+
+      -- [품절] 판매 상태가 품절인 맛
       (SELECT COUNT(*) FROM flavors WHERE flavor_status = 'sold_out')::int
         AS sold_out_count,
+
+      -- [숨김] 판매 상태가 숨김인 맛
       (SELECT COUNT(*) FROM flavors WHERE flavor_status = 'hidden')::int
         AS hidden_count,
 
+      -- [오늘 주문] 준비 ②의 주문 중 날짜가 오늘인 것
       (SELECT COUNT(*) FROM korean_orders WHERE day = today.day)::int
         AS today_order_count,
+
+      -- [최근 7일 주문] 날짜가 6일 전부터 오늘까지
       (SELECT COUNT(*) FROM korean_orders WHERE day >= today.day - 6)::int
         AS week_order_count,
+
+      -- [최근 7일 매출] 같은 주문의 금액을 모두 더함. 없으면 0
       (SELECT COALESCE(SUM(total_price), 0) FROM korean_orders
         WHERE day >= today.day - 6)::int
         AS week_sales
+
+    -- ④ today 표가 한 줄이라 결과도 한 줄. 위에서 today.day를 쓸 수 있게 해 줌
     FROM today
   `);
 
@@ -148,6 +207,38 @@ export default async function AdminPage() {
             <p className="text-[13px] text-gray-500">{card.sub}</p>
           </div>
         ))}
+      </div>
+
+      {/* #region 🖼️ 여기 화면 그림 */}
+      {/* [회원 수] [맛 수] [오늘 주문] [매출]   ← 위에 있는 카드 4개 */}
+      {/* ┌ 막대 차트 (주문 수 | 매출) ┐        ← SalesChart */}
+      {/* ┌ 카테고리 도넛 | 목록 ──────┐        ← CategoryChart */}
+      {/* #endregion */}
+
+      {/* #region 🦄 Suspense */}
+      {/* Suspense = 안쪽이 준비될 때까지 fallback을 대신 보여 주는 태그 */}
+      {/* fallback = 기다리는 동안 보여 줄 화면 → 회색 막대(ChartSkeleton) */}
+      {/* 순서: 회색 막대 → DB 답이 오면 → 진짜 차트로 바뀜 */}
+      {/* 차트마다 따로 감싸서 먼저 끝난 것부터 나옴 */}
+      {/* #endregion */}
+
+      {/* 🏷️ 차트 줄. 화면에 [막대 차트 2칸 | 도넛 1칸] */}
+      {/* grid-cols-1 = 좁은 화면은 위아래    lg:grid-cols-3 = 1024px부터 3칸으로 나누기 */}
+      {/* gap-x-5 = 좌우 사이 20px           lg:col-span-2 = 3칸 중 2칸 차지 */}
+      {/* flex flex-col *:flex-1 = 안의 흰 상자를 끝까지 늘려서 둘의 높이 맞추기 */}
+      <div className="grid grid-cols-1 gap-x-5 lg:grid-cols-3">
+        {/* 🏷️ 왼쪽: 막대 차트 */}
+        <div className="flex flex-col *:flex-1 lg:col-span-2">
+          <Suspense fallback={<ChartSkeleton title="주문 수 · 매출" />}>
+            <SalesChart period={7} />
+          </Suspense>
+        </div>
+        {/* 🏷️ 오른쪽: 카테고리 도넛 */}
+        <div className="flex flex-col *:flex-1">
+          <Suspense fallback={<ChartSkeleton title="카테고리별 판매 비율" />}>
+            <CategoryChart period={7} />
+          </Suspense>
+        </div>
       </div>
     </>
   );
