@@ -23,6 +23,7 @@ export function matchesBadgeRule(
 }
 
 type OrderFlavorFilters = {
+  hideSoldOut: boolean;
   keyword: string;
   categoryId: FlavorCategoryId;
   excludedAllergens: readonly string[];
@@ -55,9 +56,10 @@ export function filterOrderFlavors(
     }),
   );
 
-  // 회원 알레르기와 DB 배지 기준은 주문 화면에서 추가로 적용한다
+  // 품절 여부와 고른 알레르기와 DB 배지 기준을 주문 화면에서 추가로 확인한다
   const excludedAllergens = new Set(options.excludedAllergens);
   return matchingFlavors.filter((flavor) =>
+    (!options.hideSoldOut || !flavor.isSoldOut) &&
     !flavor.allergens.some((allergen) => excludedAllergens.has(allergen)) &&
     (!options.lowSugarOnly || matchesBadgeRule(options.badgeRules.lowSugar, flavor.nutrition)) &&
     (!options.highProteinOnly || matchesBadgeRule(options.badgeRules.highProtein, flavor.nutrition))

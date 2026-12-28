@@ -1,3 +1,4 @@
+import CartCountBadge from "./CartCountBadge";
 import Image from "next/image";
 import Link from "next/link";
 import { logOut } from "@/app/login/action";
@@ -73,8 +74,15 @@ export default async function Header() {
             검색
           </button>
         </form>
-        <Link href="/cart" prefetch={false}>
+        <Link href="/cart" prefetch={false} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 3h3l3 13h11l3-10H6" />
+            <circle cx="9" cy="20" r="1" />
+            <circle cx="18" cy="20" r="1" />
+          </svg>
           장바구니
+          {/* 로그인한 회원의 장바구니만 읽을 수 있게 회원번호를 넘겨준다 */}
+          {user && <CartCountBadge memberId={user.member_id} />}
         </Link>
         {/*로그인 상태에 따라 메뉴 변경하기*/}
         {user ? (

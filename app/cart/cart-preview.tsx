@@ -121,6 +121,7 @@ export default function CartPreview({
   const selectedItems = items.filter((item) => !uncheckedKeys.includes(combinationKey(item)));
   const { totalPrice, totalSugar, hasUnavailableItem } = getCartSummary(selectedItems, catalog);
   // 선택한 상품의 당류 합계를 마이페이지 목표와 비교한다
+  // 선택한 상품의 당류가 목표를 넘으면 빨간색으로 바꾸고 다시 줄이면 파란색으로 돌아온다
   const isSugarOver = totalSugar > sugarGoalG;
   const allSelected = items.length > 0 && selectedItems.length === items.length;
   const checkoutQuery = new URLSearchParams();
@@ -282,7 +283,7 @@ export default function CartPreview({
           <div className="mt-4 border-t pt-3">
             <div className="flex justify-between gap-2 text-sm">
               <span>총 당류</span>
-              <span className={isSugarOver ? "font-semibold text-red-600" : undefined}>
+              <span className={isSugarOver ? "font-semibold text-red-600" : "font-semibold text-blue-600"}>
                 {totalSugar.toFixed(1)}g / {sugarGoalG}g
                 {isSugarOver && " · 목표 초과"}
               </span>
@@ -292,7 +293,7 @@ export default function CartPreview({
               max={sugarGoalG}
               // 목표를 넘어도 막대가 넘치지 않게 목표값에서 멈춘다
               value={Math.min(totalSugar, sugarGoalG)}
-              className={`mt-2 h-3 w-full ${isSugarOver ? "accent-red-600" : "accent-zinc-600"}`}
+              className={`mt-2 h-3 w-full ${isSugarOver ? "accent-red-600" : "accent-blue-600"}`}
             />
           </div>
         )}

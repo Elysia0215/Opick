@@ -60,6 +60,7 @@ export default async function OrderDetails({ orderId, error, listQuery }: {
   );
 
   const errorMessage = error && Object.hasOwn(errors, error) ? errors[error] : null;
+  // 저장할 때 어느 주문과 상태를 보고 있었는지 서버에 같이 넘긴다
   const updateStatus = changeOrderStatus.bind(null, orderId, order.order_status, listQuery);
 
   return (

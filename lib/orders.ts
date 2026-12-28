@@ -96,6 +96,7 @@ export async function saveMockOrder(
       [orderNo, memberId, name, phone, totalPrice, totalSugar.toFixed(1), totalCalories],
     );
 
+    // 같은 요청이 먼저 저장된 경우 새 주문을 만들지 않고 그 주문 번호를 돌려준다
     if (!inserted.rows[0]) {
       const saved = await client.query<{ order_id: number }>(lookup, [orderNo, memberId]);
       if (!saved.rows[0]) throw new OrderValidationError("주문서를 다시 열어 주세요.");
@@ -149,9 +150,11 @@ export async function saveMockOrder(
       }
     }
 
+    // 상품과 맛과 토핑까지 다 저장된 뒤에 주문을 확정한다
     await client.query("COMMIT");
     return orderId;
   } catch (error) {
+    // 중간에 하나라도 실패하면 앞에서 넣은 주문 데이터도 전부 되돌린다
     try {
       await client.query("ROLLBACK");
     } catch {

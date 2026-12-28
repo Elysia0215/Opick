@@ -58,12 +58,18 @@ export default async function RecommendDetailPage({
   const container = containers.find((c) => c.id === menu.container_id);
   const price = (size?.price ?? 0) + (container?.extraPrice ?? 0);
 
-  // 5. 합계 = 맛 3개 값을 그대로 더하기 (칼로리 · 당류 · 단백질 · 포화지방)
+  // 5. 합계 = 맛마다 (사이즈 중량 ÷ 맛 개수 ÷ 115) 비율을 곱해서 더하기 (주문 화면과 같은 계산)
   //    품절 맛이 있거나 맛이 3개가 아니면 [담기] 막기
-  const totalCalories = flavors.reduce((sum, f) => sum + f.calories, 0);
-  const totalSugar = flavors.reduce((sum, f) => sum + f.sugar_g, 0);
-  const totalProtein = flavors.reduce((sum, f) => sum + f.protein_g, 0);
-  const totalSatFat = flavors.reduce((sum, f) => sum + f.saturated_fat_g, 0);
+  const ratio = size ? size.weightG / size.flavorCount / 115 : 0;
+  const totalCalories = Math.round(
+    flavors.reduce((sum, f) => sum + f.calories * ratio, 0),
+  );
+  const totalSugar = flavors.reduce((sum, f) => sum + f.sugar_g * ratio, 0);
+  const totalProtein = flavors.reduce((sum, f) => sum + f.protein_g * ratio, 0);
+  const totalSatFat = flavors.reduce(
+    (sum, f) => sum + f.saturated_fat_g * ratio,
+    0,
+  );
 
   const soldOutFlavors = flavors.filter((f) => f.flavor_status === "sold_out");
   const hasSoldOut = soldOutFlavors.length > 0;
@@ -81,8 +87,8 @@ export default async function RecommendDetailPage({
 
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-10">
-      <div className="flex items-start gap-12">
-        <div className="flex h-80 w-1/2 items-center justify-center gap-2 rounded-3xl bg-gray-100">
+      <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-12">
+        <div className="flex h-80 w-full items-center justify-center gap-2 rounded-3xl bg-gray-100 md:w-1/2">
           {flavors.map((f) => (
             <Image
               key={f.flavor_id}
@@ -90,11 +96,14 @@ export default async function RecommendDetailPage({
               alt={`${f.flavor_name} 이미지`}
               width={140}
               height={140}
+              className={`h-auto w-24 md:w-36 ${
+                f.flavor_status === "sold_out" ? "opacity-30 grayscale" : ""
+              }`}
               preload
             />
           ))}
         </div>
-        <div className="flex w-1/2 flex-col gap-4">
+        <div className="flex w-full flex-col gap-4 md:w-1/2">
           <span className="w-fit rounded-full bg-pink-50 px-3 py-1 text-sm text-pink-600">
             추천 메뉴
           </span>
@@ -119,6 +128,7 @@ export default async function RecommendDetailPage({
           {orderHref ? (
             <Link
               href={orderHref}
+              prefetch={false}
               className="mt-6 inline-block rounded-lg bg-pink-500 px-6 py-3 font-semibold text-white hover:bg-pink-600"
             >
               담기
@@ -134,7 +144,7 @@ export default async function RecommendDetailPage({
       </div>
 
       <h2 className="mt-16 text-2xl font-bold">이 추천에 들어간 맛</h2>
-      <ul className="mt-6 grid grid-cols-3 gap-6">
+      <ul className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
         {flavors.map((f) => (
           <li
             key={f.flavor_id}
@@ -168,6 +178,7 @@ export default async function RecommendDetailPage({
             <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
               <Link
                 href={`/flavors/${f.flavor_id}`}
+                prefetch={false}
                 className="rounded-lg border border-gray-200 py-2 text-center text-sm font-semibold hover:bg-gray-50"
               >
                 자세히
@@ -179,6 +190,7 @@ export default async function RecommendDetailPage({
               ) : (
                 <Link
                   href={`/order?flavorId=${f.flavor_id}`}
+                  prefetch={false}
                   className="rounded-lg bg-pink-500 py-2 text-center text-sm font-semibold text-white hover:bg-pink-600"
                 >
                   담기

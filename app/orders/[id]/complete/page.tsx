@@ -14,6 +14,7 @@ export default async function OrderCompletePage({
 
   // 폴더 이름이 [id]라서 주소의 주문 ID가 params id로 들어온다
   const [{ id }, { cartUpdate }] = await Promise.all([params, searchParams]);
+  // 주소에 다른 주문 ID를 넣어도 지금 로그인한 회원의 주문만 가져온다
   const order = await getOrderForMember(memberId, id);
 
   return (

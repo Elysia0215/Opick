@@ -2,6 +2,9 @@
 // 맨 위 "use client"는 지우면 안 된다
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
+import OrderSteps from "@/app/order/OrderSteps";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -10,6 +13,16 @@ import {
   type SizeAndContainerOptions,
   type SizeOption,
 } from "@/features/order/order-options";
+
+// 추천 카드에 보여 줄 맛 이름과 사진을 맛 번호랑 같이 받아 둔다
+export type Recommendation = {
+  id: number;
+  name: string;
+  sizeId: number;
+  isSoldOut: boolean;
+  containerId: number | null;
+  flavors: { id: number; name: string; image: string | null }[];
+};
 
 // 같은 폴더의 page.tsx가 DB에서 가져온 사이즈랑 용기를 여기서 보여 준다
 // 고른 ID는 주소에 넣어서 app/order/flavors/page.tsx로 넘겨준다
@@ -32,7 +45,11 @@ export default function SizePicker({
   sizes,
   containers,
   initialSelection,
-}: SizeAndContainerOptions & { initialSelection: OrderSearchParams }) {
+  recommendations,
+}: SizeAndContainerOptions & {
+  initialSelection: OrderSearchParams;
+  recommendations: Recommendation[];
+}) {
   // 다음 버튼을 누르면 맛 고르기 화면으로 보내 주려고 router를 꺼내 둔다
   const router = useRouter();
   // 지금 고른 사이즈 카드  아직 안 골랐으면 null
@@ -45,8 +62,33 @@ export default function SizePicker({
       : null,
   );
 
+  // 추천 조합에 용기가 없을 때는 용기를 고르는 동안 맛을 잠깐 기억해 둔다
+  const [pendingMenu, setPendingMenu] = useState<Recommendation | null>(null);
+
+  // 추천 메뉴도 직접 고른 조합과 같은 주소를 써서 맛을 빼거나 다시 고를 수 있다
+  function openRecommendation(menu: Recommendation, size: SizeOption) {
+    const container = containers.find((option) => option.id === menu.containerId);
+    if (size.kind === "cup-cone" && !container) {
+      setPendingMenu(menu);
+      setSelectedSize(size);
+      setContainerId(null);
+      return;
+    }
+
+    // 핸드팩은 용기 번호를 비우고 같은 맛이 여러 칸에 있어도 순서대로 전부 넘긴다
+    const query = makeOrderQuery(
+      size.id,
+      size.kind === "hand-pack" ? null : container?.id ?? null,
+      menu.flavors.map((flavor) => flavor.id),
+      initialSelection,
+    );
+    router.push(`/order/flavors?${query}`);
+  }
+
   // 사이즈 카드를 눌렀을 때 실행된다
   function handleSelectSize(size: SizeOption) {
+    // 다른 사이즈로 바꾸면 앞에서 고른 추천 조합은 비워 둔다
+    if (pendingMenu?.sizeId !== size.id) setPendingMenu(null);
     setSelectedSize(size);
 
     // 핸드팩으로 바꾸면 앞에서 고른 컵이나 콘은 비워 둔다
@@ -67,31 +109,86 @@ export default function SizePicker({
       return;
     }
 
-    // 주소를 만드는 건 order-options.ts에서 맡는다
-    // 같은 사이즈로 돌아가면 앞에서 골랐던 맛을 다시 넘긴다
-    const savedFlavorIds = [initialSelection.flavorId ?? []].flat().map(Number);
-    const flavorIds = selectedSize.id === initialSize?.id
-      ? savedFlavorIds.filter((id) => Number.isSafeInteger(id) && id > 0).slice(0, selectedSize.flavorCount)
-      : [];
+    // 전체 메뉴에서 주문하기를 누르면 사이즈 없이 맛 번호 하나만 넘어온다
+    // 이때는 어떤 사이즈를 골라도 그 맛을 첫 칸에 넣어 준다
+    const fromFlavorPage = initialSelection.sizeId === undefined &&
+      typeof initialSelection.flavorId === "string";
+
+    // 뒤로가거나 장바구니에서 수정할 때는 같은 사이즈면 고른 맛을 순서대로 살려 둔다
+    // 추천 메뉴를 새로 골랐다면 추천 조합에 들어 있는 맛을 먼저 쓴다
+    let flavorIds: number[] = [];
+    if (pendingMenu) {
+      flavorIds = pendingMenu.flavors.map((flavor) => flavor.id);
+    } else if (fromFlavorPage || selectedSize.id === initialSize?.id) {
+      flavorIds = [initialSelection.flavorId ?? []].flat()
+        .map(Number)
+        .filter((id) => Number.isSafeInteger(id) && id > 0)
+        .slice(0, selectedSize.flavorCount);
+    }
+
     const query = makeOrderQuery(selectedSize.id, containerId, flavorIds, initialSelection);
     router.push(`/order/flavors?${query}`);
   }
 
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-10">
-      <h1 className="text-2xl font-bold">주문하기</h1>
+      <OrderSteps current={1} />
 
-      {/* 주문이 몇 단계 중 어디인지 보여 주는 줄  지금 단계에는 aria-current를 붙인다 */}
-      <ol aria-label="주문 단계" className="mt-6 flex flex-wrap gap-3">
-        <li
-          aria-current="step"
-          className="rounded-full bg-zinc-900 px-3 py-1 text-white"
-        >
-          ① 사이즈·용기
-        </li>
-        <li className="rounded-full border px-3 py-1">② 맛</li>
-        <li className="rounded-full border px-3 py-1">③ 토핑</li>
-      </ol>
+      {/* 추천 조합을 먼저 보여 주고 전체보기는 기존 추천 메뉴 화면으로 연결한다 */}
+      {recommendations.length > 0 && (
+        <section className="mt-8" aria-labelledby="recommended-orders">
+          <div className="flex items-center justify-between">
+            <h2 id="recommended-orders" className="text-xl font-bold">추천 메뉴로 주문하기</h2>
+            <Link href="/recommend" className="text-sm font-semibold hover:text-primary">
+              전체보기 <span aria-hidden="true">›</span>
+            </Link>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {recommendations.map((menu) => {
+              const size = sizes.find((option) => option.id === menu.sizeId);
+              if (!size) return null;
+
+              return (
+                <button
+                  key={menu.id}
+                  type="button"
+                  disabled={menu.isSoldOut}
+                  className={menu.isSoldOut
+                    ? "cursor-not-allowed rounded-2xl border border-gray-200 bg-gray-50 p-4 text-left opacity-60"
+                    : optionCardClass}
+                  aria-pressed={pendingMenu?.id === menu.id}
+                  onClick={() => openRecommendation(menu, size)}
+                >
+                  <span className="flex h-24 items-center justify-center rounded-xl bg-pink-50">
+                    {menu.flavors.map((flavor, index) => flavor.image && (
+                      <Image
+                        key={index}
+                        src={flavor.image}
+                        alt=""
+                        width={76}
+                        height={76}
+                        className="min-w-0 max-h-20 object-contain"
+                      />
+                    ))}
+                  </span>
+                  <span className="mt-3 flex items-center justify-between gap-2 font-bold">
+                    {menu.name}
+                    {menu.isSoldOut && (
+                      <span className="rounded-full bg-zinc-800 px-2 py-1 text-xs text-white">품절</span>
+                    )}
+                  </span>
+                  <span className="mt-1 block break-keep text-sm text-zinc-600">
+                    {size.name} · {menu.flavors.map((flavor) => flavor.name).join(" · ")}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {pendingMenu && !containerId && (
+            <p role="status" className="mt-3 text-sm text-pink-700">아래에서 용기를 골라 주세요</p>
+          )}
+        </section>
+      )}
 
       <section className="mt-8">
         <h2 className="text-xl font-bold">사이즈</h2>
@@ -125,37 +222,37 @@ export default function SizePicker({
                   </button>
                 ))}
             </div>
+
+            {/* 콘·컵을 고르면 그 바로 아래에 용기가 나오고 핸드팩을 고르면 다시 숨긴다 */}
+            {group.kind === "cup-cone" && selectedSize?.kind === group.kind && (
+              <section className="mt-4">
+                <h3 className="font-medium">용기</h3>
+                {containers.length === 0 && (
+                  <p className="mt-2">현재 고를 수 있는 용기가 없어요.</p>
+                )}
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {containers.map((container) => (
+                    <button
+                      key={container.id}
+                      type="button"
+                      onClick={() => setContainerId(container.id)}
+                      aria-pressed={containerId === container.id}
+                      className={optionCardClass}
+                    >
+                      <span className="block break-keep font-bold text-pink-600">{container.name}</span>
+                      <span className="mt-2 block text-sm">
+                        {container.extraPrice > 0
+                          ? `+${won.format(container.extraPrice)}원`
+                          : "추가금 없음"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         ))}
       </section>
-
-      {/* 콘·컵 사이즈를 골랐을 때만 용기 고르는 칸이 나온다 */}
-      {selectedSize?.kind === "cup-cone" && (
-        <section className="mt-8">
-          <h2 className="text-xl font-bold">용기</h2>
-          {containers.length === 0 && (
-            <p className="mt-2">현재 고를 수 있는 용기가 없어요.</p>
-          )}
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {containers.map((container) => (
-              <button
-                key={container.id}
-                type="button"
-                onClick={() => setContainerId(container.id)}
-                aria-pressed={containerId === container.id}
-                className={optionCardClass}
-              >
-                <span className="block break-keep font-bold text-pink-600">{container.name}</span>
-                <span className="mt-2 block text-sm">
-                  {container.extraPrice > 0
-                    ? `+${won.format(container.extraPrice)}원`
-                    : "추가금 없음"}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
 
       <div className="mt-8 flex justify-end">
         <button
