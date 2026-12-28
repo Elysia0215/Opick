@@ -53,7 +53,7 @@ export default async function RecommendPage() {
       )}
 
       {/* 카드 3개씩 한 줄 */}
-      <ul className="mt-8 grid grid-cols-3 gap-6">
+      <ul className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
         {menus.map((menu) => {
           const size = sizes.find((s) => s.id === menu.size_id);
           const container = containers.find((c) => c.id === menu.container_id);
@@ -65,7 +65,10 @@ export default async function RecommendPage() {
 
           if (flavors.length !== 3) return null;
 
-          const totalCalories = flavors.reduce((sum, f) => sum + f.calories, 0);
+          const ratio = size ? size.weightG / size.flavorCount / 115 : 0;
+          const totalCalories = Math.round(
+            flavors.reduce((sum, f) => sum + f.calories * ratio, 0),
+          );
           // 품절 맛이 없을 때만 담기 주소 만들기 (상세 화면 [담기]와 같은 주소)
           const hasSoldOut = flavors.some(
             (f) => f.flavor_status === "sold_out",
@@ -89,6 +92,12 @@ export default async function RecommendPage() {
                     alt={`${f.flavor_name} 이미지`}
                     width={80}
                     height={80}
+                    // 품절 맛은 사진을 흐리게 (자세히 안 들어가도 어떤 맛이 품절인지 보이게)
+                    className={
+                      f.flavor_status === "sold_out"
+                        ? "opacity-30 grayscale"
+                        : ""
+                    }
                   />
                 ))}
               </div>
@@ -118,6 +127,7 @@ export default async function RecommendPage() {
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <Link
                   href={`/recommend/${menu.recommended_menu_id}`}
+                  prefetch={false}
                   className="rounded-lg border border-gray-200 py-2 text-center text-sm font-semibold hover:bg-gray-50"
                 >
                   자세히
@@ -125,6 +135,7 @@ export default async function RecommendPage() {
                 {orderHref ? (
                   <Link
                     href={orderHref}
+                    prefetch={false}
                     className="rounded-lg bg-pink-500 py-2 text-center text-sm font-semibold text-white hover:bg-pink-600"
                   >
                     담기
