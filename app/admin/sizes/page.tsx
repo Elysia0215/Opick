@@ -98,7 +98,11 @@ export default async function AdminSizesPage({
           <h2 className="admin-card-title">
             사이즈 수정 • {editingSize.size_name}
           </h2>
-          <form action={updateSize} className="flex flex-wrap items-end gap-4">
+          <form
+            key={editingSize.size_id}
+            action={updateSize}
+            className="flex flex-wrap items-end gap-4"
+          >
             <input type="hidden" name="size_id" value={editingSize.size_id} />
             <input
               type="hidden"
@@ -204,6 +208,7 @@ export default async function AdminSizesPage({
             용기 수정 · {editingContainer.container_name}
           </h2>
           <form
+            key={editingContainer.container_id}
             action={updateContainer}
             className="flex flex-wrap items-end gap-4"
           >
