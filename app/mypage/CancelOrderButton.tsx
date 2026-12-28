@@ -3,7 +3,7 @@
 
 // 주문 취소 처리 상태 관리
 import { useState } from "react";
-
+import { useToast } from "@/app/components/ToastProvider";
 // 화면 갱신에 사용하는 함수
 import { useRouter } from "next/navigation";
 
@@ -15,7 +15,8 @@ export default function CancelOrderButton({ orderId }: { orderId: number }) {
 
   // 주문 취소 처리 중인지 저장
   const [loading, setLoading] = useState(false);
-
+  // 공통 토스트 알림 기능 가져오기
+  const showToast = useToast();
   // 주문 취소 버튼을 누르면 실행되는 함수
   async function handleCancel() {
     // 중복 클릭 방지
@@ -33,8 +34,8 @@ export default function CancelOrderButton({ orderId }: { orderId: number }) {
       // 서버에 주문 취소 요청 보내기
       const result = await cancelOrder(orderId);
 
-      // 주문 취소 결과 팝업 표시
-      alert(result.message);
+      // 주문 취소 성공 여부에 따라 토스트 종류 설정
+      showToast(result.message, result.success ? "success" : "error");
 
       // 성공하면 변경된 주문 상태 화면에 반영
       if (result.success) {
@@ -42,7 +43,7 @@ export default function CancelOrderButton({ orderId }: { orderId: number }) {
       }
     } catch {
       // DB 오류 등의 예외 처리
-      alert("주문 취소 중 오류가 발생했습니다.");
+      showToast("주문 취소 중 오류가 발생했습니다.", "error");
     } finally {
       // 처리 종료
       setLoading(false);

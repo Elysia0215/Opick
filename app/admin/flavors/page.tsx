@@ -13,7 +13,8 @@ import Link from "next/link"; // link 연결, 새로고침 없이 이동하는 �
 
 import { pool } from "@/lib/db"; //DB연결 묶음
 import { requireAdmin } from "@/lib/admin"; // 어드민 권한있는 유저 정보 돌려줌
-import { FLAVOR_STATUS } from "@/lib/flavor-status"; // 판매상태 한글글자 + 배지색
+// import { FLAVOR_STATUS } from "@/lib/flavor-status"; // 판매상태 한글글자 + 배지색
+import { MonthlySwitch, StatusSelect } from "./FlavorControls"; // 판매 상태 고르기, 이달의 맛 스위치
 
 import { FLAVOR_CATEGORIES } from "@/features/flavors/flavor-filters"; // TODO : 동현 DB연결로 상수 세팅 변경 필요 카테고리 이름표 //
 import type { Flavor } from "@/types/flavor"; // 맛 속성 객체
@@ -148,7 +149,7 @@ export default async function AdminFlavorsPage({
                 );
                 // 한글로 변환하여 저장
                 // 카테고리 비어있으면 못찾아서 undefined
-                const status = FLAVOR_STATUS[flavor.flavor_status];
+                // const status = FLAVOR_STATUS[flavor.flavor_status];
 
                 return (
                   // 줄 구분칸
@@ -182,14 +183,25 @@ export default async function AdminFlavorsPage({
                     <td>{category?.label ?? "-"}</td>
                     <td className="text-center">{flavor.calories}kcal</td>
                     <td className="text-center">
-                      {/* 백틱(`) 안의 ${ }에 색 이름이 들어감 → "admin-badge admin-badge-soldout" */}
+                      {/* 백틱(`) 안의 ${ }에 색 이름이 들어감 → "admin-badge admin-badge-soldout"
                       <span className={`admin-badge ${status.badge}`}>
                         {status.label}
-                      </span>
+                      </span> */}
+
+                      <StatusSelect
+                        flavorId={flavor.flavor_id}
+                        flavorName={flavor.flavor_name}
+                        status={flavor.flavor_status}
+                      />
                     </td>
                     {/* is_monthly = 이달의 맛이면 true. 조건 ? 참일 때 : 거짓일 때 */}
                     <td className="text-center">
-                      {flavor.is_monthly ? "이달의 맛" : "-"}
+                      {/* {flavor.is_monthly ? "이달의 맛" : "-"} */}
+                      <MonthlySwitch
+                        flavorId={flavor.flavor_id}
+                        flavorName={flavor.flavor_name}
+                        isMonthly={flavor.is_monthly}
+                      />
                     </td>
                   </tr>
                 );

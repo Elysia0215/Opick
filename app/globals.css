@@ -335,3 +335,70 @@ body {
     @apply border-gray-300 bg-gray-100 text-gray-600;
   }
 }
+/* 우주선의 흰색 전구 위에 배치하는 애니메이션 */
+.ufo-light {
+  position: absolute;
+  width: 5.1%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+
+  /* 전구의 중심을 이미지 좌표에 맞춤 */
+  transform: translate(-50%, -50%);
+
+  /* 전구가 꺼져 있을 때의 색상 */
+  background-color: #e6b171;
+
+  /* 2.5초 동안 애니메이션을 반복 */
+  animation: ufo-light-blink 1s ease-in-out infinite;
+}
+
+/* 전구가 켜졌다가 다시 꺼지는 효과 */
+@keyframes ufo-light-blink {
+  0%,
+  24%,
+  100% {
+    background-color: #e6b171;
+    box-shadow: none;
+  }
+
+  10% {
+    background-color: white;
+    box-shadow:
+      0 0 8px white,
+      0 0 18px #fff5bc;
+  }
+}
+
+/* 움직임 최소화 설정을 사용하는 사용자 배려 */
+@media (prefers-reduced-motion: reduce) {
+  .ufo-light {
+    animation: none;
+    background-color: white;
+  }
+}
+/* 미니 아이스크림이 무중력 상태처럼 움직이는 효과 */
+.mini-icecream {
+  /* 1.4초 동안 부드럽게 위아래로 반복 이동 */
+  animation: icecream-float 1.4s ease-in-out infinite;
+}
+
+/* 미니 아이스크림의 단계별 움직임 */
+@keyframes icecream-float {
+  /* 시작과 마지막: 살짝 위로 이동 */
+  0%,
+  100% {
+    transform: translateY(-6px) rotate(-5deg);
+  }
+
+  /* 중간: 아래로 내려오면서 반대 방향으로 기울어짐 */
+  50% {
+    transform: translateY(6px) rotate(5deg);
+  }
+}
+
+/* 움직임 최소화 설정을 사용하는 사용자 배려 */
+@media (prefers-reduced-motion: reduce) {
+  .mini-icecream {
+    animation: none;
+  }
+}

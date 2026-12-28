@@ -1,5 +1,7 @@
 // 메인 페이지
 import { pool } from "@/lib/db";
+// 조회결과를 여러 요청해서 재사용하는 Next.js 기능
+import { unstable_cache } from "next/cache";
 // Next.js 이미지 최적화 컴포넌트
 import Image from "next/image";
 import Link from "next/link";
@@ -9,17 +11,63 @@ import TryAgainButton from "./components/TryAgainButton";
 // 레인보우 랜덤 추천 및 스크롤 유지 컴포넌트
 import LuckyScoopLink from "./components/LuckyScoopLink";
 
+// 취향 태그 목록을 조회하고 1분동안 재사용하는 함수
+// 모든 사용자에게 같은 데이터라서 함께 사용해도 안전함
+const getTags = unstable_cache(
+  async () => {
+    const result = await pool.query(`SELECT * FROM tags`);
+    return result.rows;
+  },
+  ["home-tags"], // 저장한 데이터를 구분하는 이름
+  { revalidate: 60 }, // 60초가 지나면 재사용
+);
+// 색깔 목록을 조회하고 1분동안 재상횽하는 함수
+const getColors = unstable_cache(
+  async () => {
+    const result = await pool.query(
+      `SELECT color_id, color_name, color_hex FROM colors ORDER BY color_id`,
+    );
+    return result.rows;
+  },
+  ["home-colors"], // 태그 목록과 겹치지 않는 이름
+  { revalidate: 60 },
+);
+// 이달의 맛 조회 결과를 60초 동안 캐시에 저장
+// 모든 사용자에게 동일한 데이터이므로 공통으로 재사용
+// 페이지를 이동할 때마다 DB를 다시 조회하는 문제를 개선
+const getMonthlyFlavors = unstable_cache(
+  async () => {
+    const result = await pool.query(`
+      SELECT flavor_id, flavor_name, description,
+             image_url, calories, released_on
+      FROM flavors
+      WHERE is_monthly = true
+      ORDER BY release_order DESC NULLS LAST
+      LIMIT 4
+    `);
+
+    // 조회한 아이스크림 목록 반환
+    return result.rows;
+  },
+
+  // 이달의 맛 전용 캐시 이름
+  ["home-monthly"],
+
+  // 60초 이후 캐시 갱신 대상이 됨
+  { revalidate: 60 },
+);
 export default async function Home({
   searchParams,
 }: {
   searchParams: Promise<{
     color?: string;
     tag?: string;
+    previous?: string;
+    keep?: string;
   }>;
 }) {
   // URL에서 사용자가 선택한 색상 가져오기
-  const { color, tag } = await searchParams;
-
+  const { color, tag, previous, keep } = await searchParams;
   // 현재 로그인한 회원 정보 가져오기
   const user = await getCurrentUser();
 
@@ -32,6 +80,26 @@ export default async function Home({
     Number.isInteger(colorId) && colorId > 0 && colorId <= 2147483647
       ? colorId
       : null;
+  // 직전에 추천했던 아이스크림 번호를 배열로 변환
+  // 유효한 번호만 사용하고 최대 3개까지 저장
+  const previousFlavorIds =
+    selectedColor !== null && typeof previous === "string"
+      ? previous
+          .split(",")
+          .slice(0, 3)
+          .map(Number)
+          .filter((id) => Number.isInteger(id) && id > 0 && id <= 2147483647)
+      : [];
+  // 취향 태그를 변경할 때 유지할 색깔 추천 맛 목록
+  // URL에 전달된 맛 번호를 검증하고 최대 3개까지 사용
+  const keptFlavorIds =
+    typeof keep === "string"
+      ? keep
+          .split(",")
+          .slice(0, 3)
+          .map(Number)
+          .filter((id) => Number.isInteger(id) && id > 0 && id <= 2147483647)
+      : [];
   // 선택한 색상에 해당하는 아이스크림 3개 조회
   const result = await pool.query(
     `
@@ -48,35 +116,30 @@ export default async function Home({
       )
     )
   ORDER BY
-    CASE WHEN $2::boolean THEN random() END,
+  -- 취향 태그만 변경하면 기존 추천 맛과 순서를 유지
+array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
+  -- 직전에 추천한 아이스크림은 정렬 순서에서 뒤로 배치
+    CASE WHEN $1::integer IS NOT NULL
+    THEN f.flavor_id = ANY($3::integer[])
+    END ASC,
+    CASE WHEN $2::boolean OR $1::integer IS NOT NULL
+    THEN random()
+    END,
     f.release_order DESC NULLS LAST
-  LIMIT 3
+    LIMIT 3
 `,
-    [selectedColor, isRandom],
+    [selectedColor, isRandom, previousFlavorIds, keptFlavorIds],
   );
 
   // 조회 결과를 배열로 저장
   const flavors = result.rows;
-  // DB에서 이달의 맛으로 지정된 아이스크림 조회
-  const monthlyResult = await pool.query(`
-    SELECT flavor_id, flavor_name, description, image_url, calories, released_on
-    FROM flavors
-    WHERE is_monthly = true
-    ORDER BY release_order DESC NULLS LAST
-    LIMIT 4
-    `);
-  // 아이스크림 하나
-  const monthlyFlavor = monthlyResult.rows[0];
+  // 캐시에 저장된 이달의 맛 목록 가져오기
+  const monthlyFlavors = await getMonthlyFlavors();
 
-  // 아이스크림 전체 목록
-  const monthlyFlavors = monthlyResult.rows;
+  // 목록의 첫 번째 아이스크림을 메인 배너에 표시
+  const monthlyFlavor = monthlyFlavors[0];
   // Supabase 에서 취향 태그 목록 조회하기
-  const tagResult = await pool.query(`
-    SELECT * FROM tags
-    `);
-
-  // 조회한 태그 목록을 배열로 저장하기
-  const tags = tagResult.rows;
+  const tags = await getTags();
   // URL에서 선택한 태그 번호들을 배열로 변환
   const requestedTagIds =
     typeof tag === "string"
@@ -146,14 +209,7 @@ export default async function Home({
   // 추천 아이스크림 목록 배열로 저장
   const recommendedFlavors = recommendResult.rows;
   // DB에 저장된 색상 목록 조회하기
-  const colorResult = await pool.query(`
-  SELECT color_id, color_name, color_hex
-  FROM colors
-  ORDER BY color_id
-`);
-
-  // 조회한 색상 목록을 배열로 저장하기
-  const dbColors = colorResult.rows;
+  const dbColors = await getColors();
 
   return (
     <main className="max-w-7xl mx-auto px-6 py-8">
@@ -199,6 +255,7 @@ export default async function Home({
           {/* 전체 메뉴 최신순 페이지 이동 */}
           <Link
             href="/flavors"
+            prefetch={false}
             className="text-sm font-medium text-primary
         hover:underline"
           >
@@ -216,6 +273,7 @@ export default async function Home({
             <Link
               key={flavor.flavor_id}
               href={`/flavors/${flavor.flavor_id}`}
+              prefetch={false}
               className="flex items-center gap-3
           rounded-2xl border border-pink-100
           bg-white p-3 hover:shadow-md
@@ -290,6 +348,12 @@ export default async function Home({
                 query: {
                   color: color.color_id,
                   tag: selectedTags.join(","),
+                  // 같은 색깔을 다시 누르면 현재 표시된 맛의 번호를 전달
+                  // 다른 색깔을 선택하면 이전 추천 목록을 초기화
+                  previous:
+                    selectedColor === color.color_id
+                      ? flavors.map((flavor) => flavor.flavor_id).join(",")
+                      : "",
                 },
               }}
               // 페이지 이동 시 현재 스크롤 위치 유지
@@ -476,6 +540,7 @@ export default async function Home({
           {flavors.map((flavor) => (
             <Link
               key={flavor.flavor_id}
+              prefetch={false}
               href={`/flavors/${flavor.flavor_id}`}
               className="border border-gray-200 rounded-2xl p-4 hover:shadow-md transition"
             >
@@ -534,6 +599,8 @@ export default async function Home({
 
                     // 선택된 태그 번호를 쉼표로 연결
                     tag: nextTags.join(","),
+                    // 취향 태그를 변경해도 위쪽 색깔 추천 맛은 유지
+                    keep: flavors.map((flavor) => flavor.flavor_id).join(","),
                   },
                 }}
                 // 페이지 이동 시 스크롤 위치를 유지
@@ -568,6 +635,7 @@ export default async function Home({
             <Link
               key={flavor.flavor_id}
               href={`/flavors/${flavor.flavor_id}`}
+              prefetch={false}
               className="border rounded-2xl p-4 hover:shadow-md transition"
             >
               <div className="h-48 bg-surface rounded-xl flex items-center justify-center">
@@ -596,6 +664,7 @@ export default async function Home({
       <div className="flex justify-center mt-12 mb-16">
         <Link
           href="/order"
+          prefetch={false}
           className="bg-secondary text-white px-12 py-4 rounded-full font-bold"
         >
           주문하기
