@@ -44,7 +44,7 @@ export default function LoginPage() {
 
       if (result.success) {
         // ➕ 우주선 1.2초 더 보여 주기 (전구 0.6초 × 2바퀴)
-        await new Promise((resolve) => setTimeout(resolve, 400));
+        await new Promise((resolve) => setTimeout(resolve, 1000));
         // ✏️ 화면에 "✓ 로그인에 성공했습니다."
         showToast(result.message);
         router.push("/"); // ✅ 메인으로 이동
