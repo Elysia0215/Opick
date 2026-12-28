@@ -92,6 +92,12 @@ export default async function RecommendPage() {
                     alt={`${f.flavor_name} 이미지`}
                     width={80}
                     height={80}
+                    // 품절 맛은 사진을 흐리게 (자세히 안 들어가도 어떤 맛이 품절인지 보이게)
+                    className={
+                      f.flavor_status === "sold_out"
+                        ? "opacity-30 grayscale"
+                        : ""
+                    }
                   />
                 ))}
               </div>

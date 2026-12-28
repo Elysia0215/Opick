@@ -96,7 +96,9 @@ export default async function RecommendDetailPage({
               alt={`${f.flavor_name} 이미지`}
               width={140}
               height={140}
-              className="h-auto w-24 md:w-36"
+              className={`h-auto w-24 md:w-36 ${
+                f.flavor_status === "sold_out" ? "opacity-30 grayscale" : ""
+              }`}
               preload
             />
           ))}

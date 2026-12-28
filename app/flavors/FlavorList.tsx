@@ -52,6 +52,15 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
   const [onlyLowSugar, setOnlyLowSugar] = useState(false);
   const [onlyHighProtein, setOnlyHighProtein] = useState(false);
   const [hideSoldOut, sethideSoldOut] = useState(false);
+  // 필터 전부 처음 값으로 (결과 없음 화면의 [필터 초기화])
+  const resetFilters = () => {
+    setExcludedAllergens([]);
+    setCategoryId("all");
+    setOnlyLowSugar(false);
+    setOnlyHighProtein(false);
+    sethideSoldOut(false);
+    setPage(1);
+  };
 
   // 1. 거르기 (검색어 · 분류 · 알레르기 · 저당 · 고단백)
   const filtered = filterFlavors(
@@ -216,12 +225,31 @@ export default function FlavorList({ flavors, keyword }: FlavorListProps) {
         </label>
       </div>
 
-      {/* 결과 없음 (할 일: 안내 글 2줄 · [필터 초기화]) | 맛 카드 */}
+      {/* 결과 없음: 안내 글 2줄 · [필터 초기화] · (검색어 있으면) [검색어 지우기] */}
       {sorted.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-16">
-          <Link href="/flavors" className="rounded-md border px-4 py-2">
-            검색어 지우기
-          </Link>
+        <div className="flex flex-col items-center gap-3 py-16 text-center">
+          <p className="text-lg font-bold">조건에 맞는 맛이 없어요</p>
+          <p className="text-sm text-gray-500">
+            필터를 줄이거나 다른 검색어로 찾아보세요
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="rounded-lg bg-pink-500 px-4 py-2 text-sm font-semibold text-white hover:bg-pink-600"
+            >
+              필터 초기화
+            </button>
+            {keyword.trim() !== "" && (
+              <Link
+                href="/flavors"
+                prefetch={false}
+                className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold hover:bg-gray-50"
+              >
+                검색어 지우기
+              </Link>
+            )}
+          </div>
         </div>
       ) : (
         <ul className="grid grid-cols-3 gap-5">
