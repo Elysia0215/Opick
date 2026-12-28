@@ -87,8 +87,8 @@ export default async function RecommendDetailPage({
 
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-10">
-      <div className="flex items-start gap-12">
-        <div className="flex h-80 w-1/2 items-center justify-center gap-2 rounded-3xl bg-gray-100">
+      <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-12">
+        <div className="flex h-80 w-full items-center justify-center gap-2 rounded-3xl bg-gray-100 md:w-1/2">
           {flavors.map((f) => (
             <Image
               key={f.flavor_id}
@@ -96,11 +96,12 @@ export default async function RecommendDetailPage({
               alt={`${f.flavor_name} 이미지`}
               width={140}
               height={140}
+              className="h-auto w-24 md:w-36"
               preload
             />
           ))}
         </div>
-        <div className="flex w-1/2 flex-col gap-4">
+        <div className="flex w-full flex-col gap-4 md:w-1/2">
           <span className="w-fit rounded-full bg-pink-50 px-3 py-1 text-sm text-pink-600">
             추천 메뉴
           </span>
