@@ -40,18 +40,18 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={showToast}>
       {children}
 
-      {/* 토스트 메시지가 있을 때 화면 아래 중앙에 표시 */}
+      {/* 토스트 메시지를 헤더 아래 중앙에 표시 */}
       {toast && (
         <div
           role={toast.type === "error" ? "alert" : "status"}
-          className={`fixed inset-x-4 bottom-6 z-110 mx-auto
-      flex max-w-sm items-center gap-3 rounded-xl
-      border px-5 py-4 shadow-lg ${toast.type === "success"
+          className={`fixed inset-x-4 top-32 z-110 mx-auto
+            flex max-w-sm items-center gap-3 rounded-xl
+            border px-5 py-4 shadow-lg ${toast.type === "success"
               ? "border-gray-700 bg-gray-800 text-white"
               : "border-red-200 bg-white text-red-600"
             }`}
         >
-          {/* 성공과 오류 상태를 아이콘으로 구분 */}
+          {/* 성공 또는 오류 아이콘 표시 */}
           <span aria-hidden="true" className="font-bold">
             {toast.type === "success" ? "✓" : "!"}
           </span>
@@ -61,7 +61,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
             {toast.message}
           </p>
 
-          {/* 자동 종료 전에 직접 닫을 수 있는 버튼 */}
+          {/* 토스트 직접 닫기 버튼 */}
           <button
             type="button"
             aria-label="알림 닫기"
