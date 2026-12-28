@@ -7,6 +7,8 @@ import { login } from "./action";
 import { useRouter } from "next/navigation";
 // 로그인 처리 중인지 기억하기
 import { useState } from "react";
+// 기존 우주선 로딩 컴포넌트 재사용
+import Loading from "../loading";
 
 export default function LoginPage() {
   // 로그인 성공 후 다른 페이지로 이동하기
@@ -51,42 +53,73 @@ export default function LoginPage() {
   }
 
   return (
-    <form
-      onSubmit={handleLogin}
-      className="flex flex-col gap-4 w-96 mx-auto mt-20"
-    >
-      <h1 className="text-3xl font-bold">로그인</h1>
-
-      <label>이메일</label>
-      <input
-        type="email"
-        name="email"
-        placeholder="이메일을 입력해주세요"
-        className="border border-gray-300 rounded-xl p-3"
-        required
-      />
-
-      <label>비밀번호</label>
-      <input
-        type="password"
-        name="password"
-        placeholder="비밀번호를 입력해주세요"
-        className="border border-gray-300 rounded-xl p-3"
-        required
-      />
-
-      <button
-        type="submit"
-        disabled={loading}
-        className="bg-secondary text-white rounded-xl p-3 hover:brightness-90 disabled:opacity-50"
+    // 로그인 페이지 전체 배경
+    <main className="flex-1 bg-surface px-6 py-12">
+      {/* 로그인 요청 중에만 우주선 로딩 화면 표시 */}
+      {loading && (
+        <div className="fixed inset-0 z-100 flex bg-white">
+          <Loading />
+        </div>
+      )}
+      <form
+        onSubmit={handleLogin}
+        className="mx-auto max-w-md rounded-3xl
+        bg-white border border-gray-200
+        p-8 shadow-sm space-y-5"
       >
-        {loading ? "로그인 중..." : "로그인"}
-      </button>
+        {/* 로그인 제목 */}
+        <h1 className="text-3xl font-bold text-primary">로그인</h1>
 
-      <p>
-        아직 회원이 아니신가요?
-        <Link href="/signup"> 회원가입</Link>
-      </p>
-    </form>
+        {/* 이메일 입력 */}
+        <div className="space-y-2">
+          <label htmlFor="email" className="text-sm font-semibold">
+            이메일
+          </label>
+          <input
+            id="email"
+            type="email"
+            name="email"
+            placeholder="이메일을 입력해주세요"
+            className="w-full border border-gray-300 rounded-xl p-3"
+            required
+          />
+        </div>
+
+        {/* 비밀번호 입력 */}
+        <div className="space-y-2">
+          <label htmlFor="password" className="text-sm font-semibold">
+            비밀번호
+          </label>
+          <input
+            id="password"
+            type="password"
+            name="password"
+            placeholder="비밀번호를 입력해주세요"
+            className="w-full border border-gray-300 rounded-xl p-3"
+            required
+          />
+        </div>
+
+        {/* 로그인 처리 중에는 중복 클릭 방지 */}
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full rounded-xl bg-primary
+          py-3 font-semibold text-white
+          hover:brightness-95 transition-all
+          disabled:opacity-40"
+        >
+          {loading ? "로그인 중..." : "로그인"}
+        </button>
+
+        {/* 회원가입 페이지 이동 */}
+        <p className="text-center text-sm text-gray-500">
+          아직 회원이 아니신가요?{" "}
+          <Link href="/signup" className="font-semibold text-primary underline">
+            회원가입
+          </Link>
+        </p>
+      </form>
+    </main>
   );
 }

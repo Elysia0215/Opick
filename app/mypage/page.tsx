@@ -174,7 +174,8 @@ export default async function Mypage({
     /*마이페이지 전체 영역*/
   }
   return (
-    <main className="max-w-7xl mx-auto px-6 py-12">
+    <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      {" "}
       {/*마이페이지 제목*/}
       <h1 className="text-3xl font-bold text-primary">마이페이지</h1>
       {/*로그인한 회원 이름 표시*/}
@@ -186,7 +187,7 @@ export default async function Mypage({
           <h2 className="text-xl font-bold mb-6">최근주문</h2>
           {/* 최근 주문이 있을 때 주문 정보 표시 */}
           {recentOrder ? (
-            <div className="border rounded-2xl p-6 space-y-4">
+            <div className="border border-gray-200 bg-white rounded-2xl p-6 space-y-4">
               {/* 주문번호와 주문 날짜 */}
               <div className="flex justify-between text-sm">
                 <span>
@@ -283,13 +284,13 @@ export default async function Mypage({
             </div>
           ) : (
             // 주문 이력이 없는 회원에게 표시
-            <div className="border rounded-2xl p-10 text-center text-gray-500">
+            <div className="border border-gray-200 bg-white rounded-2xl p-10 text-center text-gray-500">
               아직 주문 내역이 없습니다.
             </div>
           )}
         </section>
         {/*회원정보 카드*/}
-        <section className="md:col-span-2 bg-surface rounded-2xl p-8">
+        <section className="md:col-span-2 bg-surface border border-gray-200 rounded-2xl p-5 sm:p-8">
           <h2 className="text-xl font-bold mb-6">내 정보</h2>
           {/* 이름 */}
           <div className="flex justify-between">
@@ -458,11 +459,11 @@ export default async function Mypage({
       </div>
       {/* 회원 탈퇴 영역 */}
       {/* 전체 주문 내역 영역 */}
-      <section className="mt-12">
+      <section className="mt-10 border border-gray-200 bg-white rounded-2xl p-4 sm:p-6">
         {/* 주문 내역 제목과 기간 선택 영역 */}
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+          {" "}
           <h2 className="text-xl font-bold">주문 내역</h2>
-
           {/* 조회 기간 선택 폼 */}
           <form method="GET" className="flex gap-2">
             <select
@@ -484,110 +485,116 @@ export default async function Mypage({
             </button>
           </form>
         </div>
-
-        {/* 주문 목록 제목 */}
-        <div className="grid grid-cols-6 gap-2 border-b p-3 text-sm font-bold">
-          <span>주문일</span>
-          <span>주문번호</span>
-          <span>메뉴</span>
-          <span>금액</span>
-          <span>상태</span>
-          <span>상세</span>
-        </div>
-
-        {/* 주문이 없는 경우 */}
-        {orders.length === 0 && (
-          <p className="py-10 text-center text-gray-500">
-            주문 내역이 없습니다.
-          </p>
-        )}
-
-        {/* 주문 내역 목록 반복 */}
-        {orders.map((order) => (
-          <details key={order.order_id} className="border-b">
-            {/* 주문 내역 요약 */}
-            <summary className="grid grid-cols-6 gap-2 p-3 text-sm cursor-pointer">
-              <span>
-                {new Date(order.created_at).toLocaleDateString("ko-KR", {
-                  timeZone: "Asia/Seoul",
-                })}
-              </span>
-
-              <span>{String(order.member_order_no).padStart(3, "0")}</span>
-              <span className="text-sm">
-                {orderItems
-                  .filter((item) => item.order_id === order.order_id)
-                  .map(
-                    (item) =>
-                      `${item.size_name} • 맛 ${item.flavor_names.length}개`,
-                  )
-                  .join(",")}
-                상품{" "}
-              </span>
-
-              <span>{Number(order.total_price).toLocaleString()}원</span>
-
-              <span>
-                {orderStatusLabels[order.order_status] ?? order.order_status}
-              </span>
-
-              <span className="text-primary underline">상세</span>
-            </summary>
-
-            {/* 클릭하면 펼쳐지는 주문 상세 영역 */}
-            <div className="bg-surface rounded-xl p-5 space-y-3">
-              <p className="font-bold">
-                주문 상세 · 주문번호{" "}
-                {String(order.member_order_no).padStart(3, "0")}
-              </p>
-
-              {/* 해당 주문의 상품만 표시 */}
-              {orderItems
-                .filter((item) => item.order_id === order.order_id)
-                .map((item) => (
-                  <div key={item.order_item_id}>
-                    <p>
-                      {item.size_name} · {item.container_name} × {item.quantity}
-                    </p>
-                    <p className="text-sm">
-                      맛: {item.flavor_names.join(", ")}
-                    </p>
-                    <p className="text-sm">
-                      토핑: {item.topping_names.join(", ") || "없음"}
-                    </p>
-                  </div>
-                ))}
-
-              <p className="text-sm">
-                당류 {order.total_sugar_g}g ·{order.total_calories}kcal
-              </p>
-              {/*주문자 정보*/}
-              <div className="flex flex-wrap justify-between gap-2 text-sm text-gray-500">
-                <span>주문자 • 연락처 • 픽업 매장</span>
-
-                <span>
-                  {order.orderer_name} • {order.phone} • OPICK 매장
-                </span>
-              </div>
-
-              <p className="border-t pt-3 font-bold">
-                결제 금액: {Number(order.total_price).toLocaleString()}원
-              </p>
-              {/* 주문 관련 버튼 영역 */}
-              <div className="mt-5 flex justify-end">
-                <div className="w-full md:w-64 space-y-3">
-                  {/* 같은 메뉴 다시 담기 */}
-                  <ReorderButton orderId={order.order_id} />
-
-                  {/* 주문완료 상태인 경우에만 취소 가능 */}
-                  {order.order_status === "paid" && (
-                    <CancelOrderButton orderId={order.order_id} />
-                  )}
-                </div>
-              </div>
+        {/* 작은 화면에서도 주문 목록을 가로로 스크롤 */}
+        <div className="overflow-x-auto">
+          <div className="min-w-160">
+            {/* 주문 목록 제목 */}
+            <div className="grid grid-cols-6 gap-2 border-b p-3 text-sm font-bold">
+              <span>주문일</span>
+              <span>주문번호</span>
+              <span>메뉴</span>
+              <span>금액</span>
+              <span>상태</span>
+              <span>상세</span>
             </div>
-          </details>
-        ))}
+
+            {/* 주문이 없는 경우 */}
+            {orders.length === 0 && (
+              <p className="py-10 text-center text-gray-500">
+                주문 내역이 없습니다.
+              </p>
+            )}
+
+            {/* 주문 내역 목록 반복 */}
+            {orders.map((order) => (
+              <details key={order.order_id} className="border-b">
+                {/* 주문 내역 요약 */}
+                <summary className="grid grid-cols-6 gap-2 p-3 text-sm cursor-pointer">
+                  <span>
+                    {new Date(order.created_at).toLocaleDateString("ko-KR", {
+                      timeZone: "Asia/Seoul",
+                    })}
+                  </span>
+
+                  <span>{String(order.member_order_no).padStart(3, "0")}</span>
+                  <span className="text-sm">
+                    {orderItems
+                      .filter((item) => item.order_id === order.order_id)
+                      .map(
+                        (item) =>
+                          `${item.size_name} • 맛 ${item.flavor_names.length}개`,
+                      )
+                      .join(",")}
+                    상품{" "}
+                  </span>
+
+                  <span>{Number(order.total_price).toLocaleString()}원</span>
+
+                  <span>
+                    {orderStatusLabels[order.order_status] ??
+                      order.order_status}
+                  </span>
+
+                  <span className="text-primary underline">상세</span>
+                </summary>
+
+                {/* 클릭하면 펼쳐지는 주문 상세 영역 */}
+                <div className="bg-surface rounded-xl p-5 space-y-3">
+                  <p className="font-bold">
+                    주문 상세 · 주문번호{" "}
+                    {String(order.member_order_no).padStart(3, "0")}
+                  </p>
+
+                  {/* 해당 주문의 상품만 표시 */}
+                  {orderItems
+                    .filter((item) => item.order_id === order.order_id)
+                    .map((item) => (
+                      <div key={item.order_item_id}>
+                        <p>
+                          {item.size_name} · {item.container_name} ×{" "}
+                          {item.quantity}
+                        </p>
+                        <p className="text-sm">
+                          맛: {item.flavor_names.join(", ")}
+                        </p>
+                        <p className="text-sm">
+                          토핑: {item.topping_names.join(", ") || "없음"}
+                        </p>
+                      </div>
+                    ))}
+
+                  <p className="text-sm">
+                    당류 {order.total_sugar_g}g ·{order.total_calories}kcal
+                  </p>
+                  {/*주문자 정보*/}
+                  <div className="flex flex-wrap justify-between gap-2 text-sm text-gray-500">
+                    <span>주문자 • 연락처 • 픽업 매장</span>
+
+                    <span>
+                      {order.orderer_name} • {order.phone} • OPICK 매장
+                    </span>
+                  </div>
+
+                  <p className="border-t pt-3 font-bold">
+                    결제 금액: {Number(order.total_price).toLocaleString()}원
+                  </p>
+                  {/* 주문 관련 버튼 영역 */}
+                  <div className="mt-5 flex justify-end">
+                    <div className="w-full md:w-64 space-y-3">
+                      {/* 같은 메뉴 다시 담기 */}
+                      <ReorderButton orderId={order.order_id} />
+
+                      {/* 주문완료 상태인 경우에만 취소 가능 */}
+                      {order.order_status === "paid" && (
+                        <CancelOrderButton orderId={order.order_id} />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </details>
+            ))}
+          </div>
+        </div>
       </section>
       {/* 주문 내역 페이지 이동 */}
       <nav className="flex justify-center gap-2 mt-6">
@@ -619,7 +626,7 @@ export default async function Mypage({
           {/* 회원 탈퇴 확인 폼 */}
           <form
             action={withdrawMember}
-            className="max-w-sm ml-auto mt-4 border rounded-xl p-5"
+            className="max-w-sm ml-auto mt-4 border border-gray-200 bg-white rounded-xl p-5"
           >
             <p className="font-bold">정말 탈퇴하시겠어요?</p>
 
