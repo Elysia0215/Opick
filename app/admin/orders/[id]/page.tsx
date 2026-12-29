@@ -18,8 +18,8 @@ export default async function AdminOrderDetailsPage({
 
   return (
     <div className="max-w-xl space-y-4">
-      <Link href="/admin/orders" className="text-sm underline">주문 목록으로 돌아가기</Link>
-      <div className="rounded-lg border bg-white p-5">
+      <Link href="/admin/orders" className="admin-btn admin-btn-small">주문 목록으로 돌아가기</Link>
+      <div className="admin-card">
         <OrderDetails orderId={orderId} error={error} />
       </div>
     </div>

@@ -43,7 +43,7 @@ const dateOptions = [
 const pageSize = 10;
 const visiblePageCount = 5;
 const pageButton =
-  "inline-flex h-10 min-w-9 items-center justify-center rounded-lg border px-2.5";
+  "admin-btn admin-btn-small";
 
 // 한국 날짜를 기준으로 오늘과 어제를 나누고 목록과 건수에 같은 조건을 쓴다
 const orderFilter = `
@@ -134,7 +134,7 @@ export default async function AdminOrdersPage({
 
   return (
     <section aria-labelledby="admin-orders-title">
-      <h1 id="admin-orders-title" className="text-2xl font-bold">
+      <h1 id="admin-orders-title" className="admin-title">
         주문 관리
       </h1>
 
@@ -149,15 +149,15 @@ export default async function AdminOrdersPage({
           defaultValue={keyword}
           placeholder="주문번호 전체 또는 일부 입력"
           aria-label="주문번호 검색"
-          className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm sm:w-72"
+          className="admin-input max-w-xs"
         />
-        <button type="submit" className="h-10 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white">
+        <button type="submit" className="admin-btn admin-btn-main">
           검색
         </button>
         {keyword && (
           <Link
             href={orderListHref({ ...listQuery, keyword: "", page: 1 })}
-            className="rounded-lg border px-3 py-2 text-sm"
+            className="admin-btn"
           >
             검색 초기화
           </Link>
@@ -174,9 +174,7 @@ export default async function AdminOrdersPage({
               key={value}
               href={orderListHref({ ...listQuery, status: value, page: 1 })}
               aria-current={isSelected ? "page" : undefined}
-              className={`rounded-full border px-4 py-2 text-sm ${
-                isSelected ? "bg-zinc-900 text-white" : "hover:border-pink-400"
-              }`}
+              className={`admin-btn admin-btn-small ${isSelected ? "admin-btn-main" : ""}`}
             >
               {label}
             </Link>
@@ -186,7 +184,7 @@ export default async function AdminOrdersPage({
 
       {/* 날짜를 바꾸면 현재 상태 필터를 유지하고 첫 페이지부터 보여 준다 */}
       <details key={selectedDate} className="mt-3 w-fit">
-        <summary className="cursor-pointer rounded-lg border px-4 py-2 text-sm">
+        <summary className="admin-btn admin-btn-small">
           날짜 필터 ·{" "}
           {dateOptions.find((option) => option.value === selectedDate)?.label}
         </summary>
@@ -196,7 +194,7 @@ export default async function AdminOrdersPage({
               key={value}
               href={orderListHref({ ...listQuery, date: value, page: 1 })}
               aria-current={selectedDate === value ? "page" : undefined}
-              className={`rounded-full border px-3 py-1.5 text-sm ${selectedDate === value ? "bg-zinc-900 text-white" : "hover:bg-zinc-100"}`}
+              className={`admin-btn admin-btn-small ${selectedDate === value ? "admin-btn-main" : ""}`}
             >
               {label}
             </Link>
@@ -206,64 +204,64 @@ export default async function AdminOrdersPage({
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,24rem)]">
         {orders.length === 0 ? (
-          <p className="mt-4">
+          <p className="admin-notice">
             {keyword || selectedStatus || selectedDate
               ? "선택한 조건에 맞는 주문이 없어요."
               : "등록된 주문이 없어요."}
           </p>
         ) : (
           <div className="min-w-0">
-            <div className="overflow-x-auto rounded-lg border">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b bg-zinc-100 text-zinc-900">
+            <div className="admin-table-box px-0">
+              <table className="admin-table">
+                <thead className="bg-gray-50">
                   <tr>
-                    <th scope="col" className="px-4 py-3">
+                    <th scope="col">
                       주문번호
                     </th>
-                    <th scope="col" className="px-4 py-3">
+                    <th scope="col">
                       주문자명
                     </th>
-                    <th scope="col" className="px-4 py-3 text-right">
+                    <th scope="col" className="text-right">
                       금액
                     </th>
-                    <th scope="col" className="px-4 py-3">
+                    <th scope="col">
                       주문 시각
                     </th>
-                    <th scope="col" className="px-4 py-3">
+                    <th scope="col">
                       상태
                     </th>
-                    <th scope="col" className="px-4 py-3">
+                    <th scope="col">
                       <span className="sr-only">상세</span>
                     </th>
                   </tr>
                 </thead>
 
-                <tbody className="divide-y">
+                <tbody>
                   {/* 주문 하나를 표 한 줄로 보여 준다 */}
                   {orders.map((order) => (
                     <tr
                       key={order.order_id}
                       className={
                         selectedOrderId === order.order_id
-                          ? "bg-zinc-50"
+                          ? "bg-secondary/10"
                           : undefined
                       }
                     >
-                      <td className="px-4 py-3">{order.order_no}</td>
-                      <td className="px-4 py-3">{order.orderer_name}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <td>{order.order_no}</td>
+                      <td>{order.orderer_name}</td>
+                      <td className="whitespace-nowrap text-right">
                         {won.format(order.total_price)}원
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 tabular-nums">
+                      <td className="whitespace-nowrap tabular-nums">
                         {order.order_time}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <span className="rounded-full border px-2 py-0.5 text-xs">
+                      <td className="whitespace-nowrap">
+                        <span className="admin-badge">
                           {statusLabels[order.order_status] ??
                             order.order_status}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         {/* 검색어와 상태와 날짜와 페이지를 유지하면서 오른쪽에 열 주문만 바꾼다 */}
                         <Link
                           href={orderListHref(listQuery, order.order_id)}
@@ -274,7 +272,7 @@ export default async function AdminOrdersPage({
                               : undefined
                           }
                           scroll={false}
-                          className="inline-block whitespace-nowrap rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-zinc-100"
+                          className="admin-btn admin-btn-small"
                         >
                           상세
                         </Link>
@@ -291,7 +289,7 @@ export default async function AdminOrdersPage({
               >
                 {currentPage > 1 ? (
                   <Link
-                    className={`${pageButton} hover:bg-zinc-100`}
+                    className={pageButton}
                     href={orderListHref({
                       ...listQuery,
                       page: currentPage - 1,
@@ -303,7 +301,7 @@ export default async function AdminOrdersPage({
                   <button
                     type="button"
                     disabled
-                    className={`${pageButton} opacity-40`}
+                    className={pageButton}
                   >
                     [이전]
                   </button>
@@ -314,7 +312,7 @@ export default async function AdminOrdersPage({
                       key={pageNumber}
                       aria-current="page"
                       aria-label={`${pageNumber}페이지`}
-                      className={`${pageButton} border-zinc-800 bg-zinc-800 font-semibold text-white`}
+                      className={`${pageButton} admin-btn-main`}
                     >
                       {pageNumber}
                     </span>
@@ -323,7 +321,7 @@ export default async function AdminOrdersPage({
                       key={pageNumber}
                       href={orderListHref({ ...listQuery, page: pageNumber })}
                       aria-label={`${pageNumber}페이지`}
-                      className={`${pageButton} hover:bg-zinc-100`}
+                      className={pageButton}
                     >
                       {pageNumber}
                     </Link>
@@ -331,7 +329,7 @@ export default async function AdminOrdersPage({
                 )}
                 {currentPage < totalPages ? (
                   <Link
-                    className={`${pageButton} hover:bg-zinc-100`}
+                    className={pageButton}
                     href={orderListHref({
                       ...listQuery,
                       page: currentPage + 1,
@@ -343,7 +341,7 @@ export default async function AdminOrdersPage({
                   <button
                     type="button"
                     disabled
-                    className={`${pageButton} opacity-40`}
+                    className={pageButton}
                   >
                     [다음]
                   </button>
@@ -353,7 +351,7 @@ export default async function AdminOrdersPage({
           </div>
         )}
         {selectedOrderId !== undefined && (
-          <aside className="min-w-0 rounded-lg border bg-white p-5">
+          <aside className="admin-card min-w-0">
             <OrderDetails
               orderId={selectedOrderId}
               error={error}
