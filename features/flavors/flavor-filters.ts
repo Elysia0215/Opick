@@ -50,8 +50,9 @@ export function filterFlavors<T>(
   options: FlavorFilterOptions,
   getFields: (flavor: T) => FlavorFilterFields,
 ): T[] {
-  // 검색어 양쪽에 실수로 넣은 공백을 빼고 비교한다
-  const keyword = options.keyword.trim();
+  // 띄어쓰기를 모두 빼고 비교한다 (초콜릿칩 = 초콜릿 칩)
+  const removeSpaces = (text: string) => text.replace(/\s/g, "");
+  const keyword = removeSpaces(options.keyword);
 
   return flavors.filter((flavor) => {
     const fields = getFields(flavor);
@@ -63,8 +64,10 @@ export function filterFlavors<T>(
     // 전체 메뉴에서 하던 것처럼 맛 이름이나 재료에서 검색어를 찾는다
     const matchesKeyword =
       keyword === "" ||
-      fields.name.includes(keyword) ||
-      fields.ingredients.some((ingredient) => ingredient.includes(keyword));
+      removeSpaces(fields.name).includes(keyword) ||
+      fields.ingredients.some((ingredient) =>
+        removeSpaces(ingredient).includes(keyword),
+      );
 
     // 제외할 알레르기를 골랐으면 그 성분이 들어 있는 맛을 뺀다
     const matchesAllergen =
