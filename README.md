@@ -182,7 +182,9 @@ flowchart LR
 
 ### 함께 일한 방법
 
-- **이슈:** 기능마다 하나씩, 모두 68개를 만들고 영역과 우선순위 라벨을 붙였습니다.
+- **칸반 보드:** 할 일부터 완료까지의 진행 상태를 [GitHub Projects](https://github.com/users/Elysia0215/projects/5)에서 함께 봤습니다.
+- **이슈:** 기능마다 하나씩, 모두 [68개](https://github.com/Elysia0215/Opick/issues?q=is%3Aissue)를 만들고 영역(회원, 탐색, 주문, 관리자)과 우선순위(필수, 권장, 차별화, 도전) 라벨을 붙였습니다.
+- **일정:** MVP 0부터 3까지 [단계별 마감 날짜](https://github.com/Elysia0215/Opick/milestones)를 정하고, 먼저 필요한 기능부터 만들었습니다.
 - **브랜치:** `feature/member`, `feature/menu`, `feature/order`, `feature/admin`으로 나눴습니다.
 - **PR:** `main`에 바로 올리지 못하게 막고, 자동 검사를 통과한 PR만 확인한 뒤 합쳤습니다.
 - **기록:** 회의에서 정한 것을 ERD, 노션, 이슈에 같이 반영했습니다. 12월 18일 기획 산출물은 [제출자료](제출자료/1218)에 있습니다.
