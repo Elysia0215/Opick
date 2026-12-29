@@ -7,7 +7,7 @@
 **취향은 더하고, 걱정은 덜고.**<br />
 취향으로 추천받고, 성분을 보면서 담는 배스킨라빈스 웹 주문 서비스
 
-[**배포 사이트 보기**](https://opick-liard.vercel.app) · [주요 기능](#-주요-기능) · [구조](#-구조) · [문제 해결](#-문제-해결) · [팀](#-팀)
+[**배포 사이트 보기**](https://opick-liard.vercel.app) · [**발표 자료 (PDF)**](docs/OPICK-final-presentation.pdf) · [주요 기능](#-주요-기능) · [구조](#-구조) · [문제 해결](#-문제-해결) · [팀](#-팀)
 
 ![Next.js 16](https://img.shields.io/badge/Next.js%2016-000000?style=for-the-badge&logo=nextdotjs&logoColor=white) ![React 19](https://img.shields.io/badge/React%2019-61DAFB?style=for-the-badge&logo=react&logoColor=black) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white) ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS%204-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 
