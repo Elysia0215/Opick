@@ -291,7 +291,7 @@ export default function FlavorForm({
         </div>
         <label className="admin-label">
           {/* 🏷️ [초콜릿, 아몬드]. 저장할 때 쉼표로 잘라서 하나씩 넣음 */}
-          재료 (쉼표로 나누기, 선택)
+          원물 (쉼표로 나누기, 선택)
           {/* join(", ") = ["초콜릿","아몬드"] → "초콜릿, 아몬드" */}
           <input
             name="ingredients"

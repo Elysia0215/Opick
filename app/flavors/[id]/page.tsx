@@ -148,7 +148,7 @@ export default async function FlavorDetailPage({
         {/* 원물 · 무게감 · 알레르기 */}
         <dl className="flex max-w-xl flex-col gap-2 text-sm">
           <div className="flex gap-3">
-            <dt className="w-16 shrink-0 text-gray-500">재료</dt>
+            <dt className="w-16 shrink-0 text-gray-500">원물</dt>
             <dd>{flavor.ingredients.join(", ")}</dd>
           </div>
           <div className="flex gap-3">
