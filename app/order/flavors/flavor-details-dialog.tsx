@@ -65,11 +65,11 @@ export default function FlavorDetailsDialog({
 
       <section className="mt-4 border-t pt-4">
         {/* DB의 flavor_ingredients에서 읽은 원물 목록을 한 줄로 이어서 보여 준다 */}
-        <h3 className="font-semibold">원물</h3>
+        <h3 className="font-semibold">재료</h3>
         <p className="mt-1 text-sm">
           {flavor.ingredients.length > 0
             ? flavor.ingredients.join(", ")
-            : "등록된 원물 정보가 없습니다."}
+            : "등록된 재료 정보가 없습니다."}
         </p>
       </section>
 

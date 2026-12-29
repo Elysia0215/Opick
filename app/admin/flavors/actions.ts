@@ -157,7 +157,7 @@ export async function saveFlavor(
     return "칼로리와 나트륨은 소수점 없이 적어 주세요.";
   }
   if (ingredients.some((item) => item.length > 50)) {
-    return "원물 이름은 하나에 50자까지 적을 수 있어요.";
+    return "재료 이름은 하나에 50자까지 적을 수 있어요.";
   }
 
   // ── 3) DB에 저장하기 ──
