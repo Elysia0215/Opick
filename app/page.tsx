@@ -40,16 +40,13 @@ const getColors = unstable_cache(
 const getMonthlyFlavors = unstable_cache(
   async () => {
     const result = await pool.query(`
-      SELECT flavor_id, flavor_name, description,
-       image_url, calories, released_on,
-       is_monthly, flavor_status
+  SELECT flavor_id, flavor_name, description,
+       image_url, calories, released_on
 FROM flavors
-WHERE flavor_status <> 'hidden'
-  AND (
-    is_monthly = true
-    OR flavor_status = 'sold_out'
-  )
+WHERE is_monthly = true
+  AND flavor_status = 'on_sale'
 ORDER BY release_order DESC NULLS LAST
+LIMIT 4
     `);
 
     // 조회한 아이스크림 목록 반환
@@ -57,7 +54,7 @@ ORDER BY release_order DESC NULLS LAST
   },
 
   // 이달의 맛 전용 캐시 이름
-  ["home-monthly-and-soldout"],
+  ["home-monthly-on-sale"],
   // 60초 이후 캐시 갱신 대상이 됨
   { revalidate: 60 },
 );
@@ -139,20 +136,8 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
   // 조회 결과를 배열로 저장
   const flavors = result.rows;
   // 캐시에 저장된 이달의 맛 목록 가져오기
+  const monthlyFlavors = await getMonthlyFlavors();
 
-  const homeFlavors = await getMonthlyFlavors();
-
-  // 이달의 맛 중 판매 중인 상품만 최대 4개 표시
-  const monthlyFlavors = homeFlavors
-    .filter((flavor) =>
-      flavor.is_monthly && flavor.flavor_status === "on_sale"
-    )
-    .slice(0, 4);
-
-  // 품절된 아이스크림만 별도 목록으로 분리
-  const soldOutFlavors = homeFlavors.filter(
-    (flavor) => flavor.flavor_status === "sold_out"
-  );
   // Supabase 에서 취향 태그 목록 조회하기
   const tags = await getTags();
   // URL에서 선택한 태그 번호들을 배열로 변환
@@ -636,33 +621,7 @@ array_position($4::integer[], f.flavor_id) ASC NULLS LAST,
           ))}
         </div>
       </section>
-      {/* 품절된 맛이 있을 때만 별도의 목록 표시 */}
-      {soldOutFlavors.length > 0 && (
-        <section className="mt-10">
-          <h2 className="text-2xl font-bold">품절된 맛</h2>
 
-          {/* 품절 상품 목록 */}
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {soldOutFlavors.map((flavor) => (
-              <Link
-                key={flavor.flavor_id}
-                href={`/flavors/${flavor.flavor_id}`}
-                prefetch={false}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4"
-              >
-                <span className="font-semibold text-gray-600">
-                  {flavor.flavor_name}
-                </span>
-
-                {/* 현재 주문할 수 없는 상태 안내 */}
-                <span className="shrink-0 rounded-full bg-gray-200 px-3 py-1 text-xs font-bold text-gray-600">
-                  품절
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
       {/* 5. 주문하기 버튼 영역 */}
       <div className="flex justify-center mt-12 mb-16">
         <Link
