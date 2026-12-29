@@ -62,8 +62,8 @@ export default async function Header() {
           <input
             type="search"
             name="q"
-            placeholder="맛 이름 · #해시태그"
-            aria-label="맛 검색 또는 해시태그 검색"
+            placeholder="맛 이름 · 재료"
+            aria-label="맛 이름 또는 재료 검색"
             className="min-w-0 flex-1 sm:w-44 bg-transparent px-3 py-2 text-sm outline-none"
           />
 
