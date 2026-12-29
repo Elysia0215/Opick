@@ -64,10 +64,6 @@ export default async function CategoryChart({ period }: { period: Period }) {
   // GROUP BY           같은 카테고리끼리 묶기
   // #endregion
 
-  // --------------------------테스트 ----------------------------------------------------------
-  await new Promise((resolve) => setTimeout(resolve, 1000)); // ✅ 두기 (🧪 나중에 지우기)
-  // --------------------------테스트 ----------------------------------------------------------
-
   const { rows } = await pool.query<CategoryRow>(
     `
     SELECT
