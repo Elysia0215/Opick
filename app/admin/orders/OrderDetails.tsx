@@ -65,11 +65,11 @@ export default async function OrderDetails({ orderId, error, listQuery }: {
 
   return (
     <section aria-labelledby="order-details-title">
-      <h2 id="order-details-title" className="text-lg font-bold">주문 상세</h2>
+      <h2 id="order-details-title" className="admin-card-title">주문 상세</h2>
       <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-zinc-600">주문번호</dt><dd className="break-all">{order.order_no}</dd>
-        <dt className="text-zinc-600">주문자</dt><dd>{order.orderer_name}{order.phone && ` · ${order.phone}`}</dd>
-        <dt className="text-zinc-600">내용</dt>
+        <dt className="text-gray-600">주문번호</dt><dd className="break-all">{order.order_no}</dd>
+        <dt className="text-gray-600">주문자</dt><dd>{order.orderer_name}{order.phone && ` · ${order.phone}`}</dd>
+        <dt className="text-gray-600">내용</dt>
         <dd>
           {items.length === 0 ? "저장된 상품 없음" : (
             <ul className="space-y-1">
@@ -81,18 +81,18 @@ export default async function OrderDetails({ orderId, error, listQuery }: {
             </ul>
           )}
         </dd>
-        <dt className="text-zinc-600">수량</dt><dd>{items.reduce((sum, item) => sum + item.quantity, 0)}개</dd>
-        <dt className="text-zinc-600">총 당류</dt><dd>{order.total_sugar_g === null ? "—" : `${order.total_sugar_g}g`}</dd>
-        <dt className="text-zinc-600">총 칼로리</dt><dd>{order.total_calories === null ? "—" : `${order.total_calories}kcal`}</dd>
-        <dt className="text-zinc-600">금액</dt><dd>{won.format(order.total_price)}원</dd>
-        <dt className="text-zinc-600">현재 상태</dt><dd>{statusLabels[order.order_status] ?? order.order_status}</dd>
+        <dt className="text-gray-600">수량</dt><dd>{items.reduce((sum, item) => sum + item.quantity, 0)}개</dd>
+        <dt className="text-gray-600">총 당류</dt><dd>{order.total_sugar_g === null ? "—" : `${order.total_sugar_g}g`}</dd>
+        <dt className="text-gray-600">총 칼로리</dt><dd>{order.total_calories === null ? "—" : `${order.total_calories}kcal`}</dd>
+        <dt className="text-gray-600">금액</dt><dd>{won.format(order.total_price)}원</dd>
+        <dt className="text-gray-600">현재 상태</dt><dd>{statusLabels[order.order_status] ?? order.order_status}</dd>
       </dl>
 
-      {errorMessage && <p role="alert" className="mt-3 text-sm text-red-700">{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="admin-notice mt-3 text-red-700">{errorMessage}</p>}
 
       {/* 원하는 상태를 누르면 바로 저장된다 */}
       <div className="mt-4">
-        <h3 className="font-semibold">상태 변경</h3>
+        <h3 className="admin-card-title">상태 변경</h3>
         <form action={updateStatus} className="mt-2 flex flex-wrap gap-2">
           {Object.entries(statusLabels).map(([status, label]) => {
             const isCurrent = status === order.order_status;
@@ -105,9 +105,7 @@ export default async function OrderDetails({ orderId, error, listQuery }: {
                 value={status}
                 disabled={isCurrent}
                 aria-pressed={isCurrent}
-                className={`rounded-md border px-3 py-1.5 text-sm ${isCurrent
-                  ? "border-zinc-950 bg-zinc-950 font-bold text-white"
-                  : "border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100"}`}
+                className={`admin-btn admin-btn-small ${isCurrent ? "admin-btn-main disabled:opacity-100" : ""}`}
               >
                 {isCurrent && <span aria-hidden="true" className="mr-1">✓</span>}
                 {label}
