@@ -126,7 +126,7 @@ opick/
 │     │  └─ ChartStates.tsx          데이터 없음 · 로딩 화면
 │     ├─ flavors/                    맛 등록(new) · 수정([id]) · 삭제 · 품절
 │     ├─ orders/                     주문 목록 · 상세 · 상태 바꾸기
-│     ├─ members/                    회원 목록 · 상세 · 차단
+│     ├─ members/                    회원 목록 · 상세 · 활성화 · 비활성화
 │     ├─ sizes/                      사이즈 · 용기 가격 수정
 │     └─ toppings/                   토핑 수정
 │
@@ -172,7 +172,7 @@ DB 테이블과 기준은 [db/README.md](db/README.md)에 정리되어 있습니
 | `app/order`, `cart`, `checkout`, `orders`                               | 사이즈 · 맛 · 토핑 고르기, 당류 게이지, 장바구니, 모의 결제, 주문 완료  | 김동현 |
 | `app/admin` (layout, `flavors`, 대시보드 차트)                          | 관리자 접근 차단 · 메뉴, 맛 등록 · 수정 · 삭제, 매출 · 분류별 차트      | 박채연 |
 | `app/admin/_dashboard` (기간 버튼 · 최근 주문 · 인기 맛), `admin/sizes` | 기간 [7일][30일], 최근 주문 5건, 인기 맛 TOP5, 사이즈 · 용기 관리       | 진유석 |
-| `app/admin/members`                                                     | 회원 목록 · 상세 · 차단                                                 | 황현정 |
+| `app/admin/members`                                                     | 회원 목록 · 상세 · 활성화 · 비활성화                                    | 황현정 |
 | `app/admin/orders`, `admin/toppings`                                    | 주문 목록 · 상태 바꾸기, 토핑 관리                                      | 김동현 |
 | `features/order`, `features/cart`, `features/flavors`                   | 영양 합계 계산, 장바구니 담기 · 조합 키, 저당 · 고단백 기준             | 김동현 |
 | `lib` (`db`, `admin`, `flavor-status`)                                  | DB 연결, 관리자 확인, 판매 상태                                         | 박채연 |
