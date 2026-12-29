@@ -178,7 +178,7 @@ export default function FlavorPicker({
               aria-label="맛 이름이나 재료로 검색"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
-              placeholder="맛 이름이나 재료로 검색"
+              placeholder="맛 이름 · 재료"
               className="min-w-0 flex-1 outline-none"
             />
           </label>
