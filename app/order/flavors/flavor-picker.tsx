@@ -175,10 +175,10 @@ export default function FlavorPicker({
             </svg>
             <input
               type="search"
-              aria-label="맛 이름이나 재료로 검색"
+              aria-label="맛 이름이나 원물로 검색"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
-              placeholder="맛 이름 · 재료"
+              placeholder="맛 이름 · 원물(아몬드)"
               className="min-w-0 flex-1 outline-none"
             />
           </label>
@@ -325,7 +325,7 @@ export default function FlavorPicker({
 
                 <span className="mt-auto flex w-full flex-col text-sm">
                   {flavor.ingredients.length > 0 && (
-                    <span>재료: {flavor.ingredients.join(", ")}</span>
+                    <span>원물: {flavor.ingredients.join(", ")}</span>
                   )}
                   {flavor.allergens.length > 0 && (
                     <span className="mt-0.5 bg-red-100">
