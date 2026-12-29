@@ -1,4 +1,8 @@
-# 🍦 OPICK
+<div align="center">
+
+<img src="public/OPICK-logo.svg" alt="OPICK 로고" width="300" />
+
+# OPICK
 
 > 내 몸과 취향에 맞는 맛을 고르는 배스킨라빈스 웹 주문
 >
@@ -7,12 +11,20 @@
 - 배포 주소: https://opick-liard.vercel.app
 - 팀: 아이스크림 팀 (I조) · 박채연, 황현정, 진유석, 김동현
 
+</div>
+
 ## 📌 프로젝트 소개
 
 아이스크림 맛은 많은데, 알레르기나 당류가 걱정되는 손님은 어떤 맛을 골라야 할지 알기 어렵습니다.
 OPICK은 **색깔 · 취향 추천, 알레르기 빼기, 당류 합계 게이지**로 나에게 맞는 맛을 고르고 바로 주문까지 할 수 있는 웹 서비스입니다.
 
 ## 🛠 개발 스택
+
+![Next.js 16](https://img.shields.io/badge/Next.js%2016-000000?style=for-the-badge&logo=nextdotjs&logoColor=white) ![React 19](https://img.shields.io/badge/React%2019-61DAFB?style=for-the-badge&logo=react&logoColor=black) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white) ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS%204-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white) ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white) ![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
+
+![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white) ![Notion](https://img.shields.io/badge/Notion-000000?style=for-the-badge&logo=notion&logoColor=white) ![Slack](https://img.shields.io/badge/Slack-4A154B?style=for-the-badge&logo=slack&logoColor=white)
 
 | 구분       | 사용 기술                                                  |
 | ---------- | ---------------------------------------------------------- |
@@ -51,12 +63,12 @@ OPICK은 **색깔 · 취향 추천, 알레르기 빼기, 당류 합계 게이지
 
 ## 👥 팀원과 맡은 일
 
-| 이름   | 영역        | 손님 화면                                 | 관리자 화면                       |
-| ------ | ----------- | ----------------------------------------- | --------------------------------- |
-| 박채연 | DB · 관리자 | DB 설계 · 연결 · 배포, 노션 · 깃허브 세팅 | 맛 관리, 대시보드, 접근 차단      |
-| 황현정 | 회원        | 가입 · 로그인, 마이페이지, 메인 추천      | 회원 관리                         |
-| 진유석 | 메뉴        | 맛 목록 · 검색 · 상세, 필터, 추천 메뉴    | 사이즈 · 용기 관리, 대시보드 일부 |
-| 김동현 | 주문        | 사이즈 · 맛 · 토핑, 장바구니, 모의 결제   | 주문 관리, 토핑 관리              |
+| 이름   | GitHub                                         | 영역        | 손님 화면                                 | 관리자 화면                       |
+| ------ | ---------------------------------------------- | ----------- | ----------------------------------------- | --------------------------------- |
+| 박채연 | [@Elysia0215](https://github.com/Elysia0215)   | DB · 관리자 | DB 설계 · 연결 · 배포, 노션 · 깃허브 세팅 | 맛 관리, 대시보드, 접근 차단      |
+| 황현정 | [@ellly0121](https://github.com/ellly0121)     | 회원        | 가입 · 로그인, 마이페이지, 메인 추천      | 회원 관리                         |
+| 진유석 | [@db39500-oss](https://github.com/db39500-oss) | 메뉴        | 맛 목록 · 검색 · 상세, 필터, 추천 메뉴    | 사이즈 · 용기 관리, 대시보드 일부 |
+| 김동현 | [@murur](https://github.com/murur)             | 주문        | 사이즈 · 맛 · 토핑, 장바구니, 모의 결제   | 주문 관리, 토핑 관리              |
 
 ## 🚀 실행 방법
 
