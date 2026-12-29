@@ -110,12 +110,21 @@ export async function getReorderItems(orderId: number) {
     };
   });
 
-  // 6. 품절되거나 주문할 수 없는 상품 확인
-  // 기존 팀원의 장바구니 검증 함수를 재사용
-  if (getCartSummary(items, catalog).hasUnavailableItem) {
-    throw new Error("현재 판매하지 않는 상품이 포함되어 있습니다.");
-  }
+ // 다시 담기에서는 품절된 맛도 장바구니로 이동할 수 있도록 허용
+// 단, 사라진 상품이나 잘못된 조합은 기존처럼 차단
+const reorderCatalog = {
+  ...catalog,
+  flavors: catalog.flavors.map((flavor) => ({
+    ...flavor,
+    isSoldOut: false,
+  })),
+};
 
+// 다시 담기 전용 검증에만 사용
+// 실제 DB의 품절 상태와 결제 검증은 변경하지 않음
+if (getCartSummary(items, reorderCatalog).hasUnavailableItem) {
+  throw new Error("현재 판매하지 않는 상품이 포함되어 있습니다.");
+}
   // 7. 장바구니에 담을 정보 반환
   // 아직 실제 장바구니에 저장한 것은 아님
   // 다음 단계에서 버튼을 통해 장바구니 저장 함수에 전달

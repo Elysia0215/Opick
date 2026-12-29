@@ -155,6 +155,13 @@ export default function CartPreview({
               {rows.map(({ item, selection, toppings, totals }) => {
                 // 이 줄의 조합 키  수량과 수정과 삭제 버튼이 어느 줄인지 찾을 때 쓴다
                 const key = combinationKey(item);
+                // 현재 장바구니에 담긴 맛 중 품절된 맛 이름만 가져오기
+                const soldOutNames = catalog.flavors
+                  .filter(
+                    (flavor) =>
+                      flavor.isSoldOut && item.flavorIds.includes(flavor.id)
+                  )
+                  .map((flavor) => flavor.name);
 
                 return (
                   <li
@@ -191,7 +198,16 @@ export default function CartPreview({
                             </p>
                           </>
                         ) : (
-                          <p>품절되었거나 현재 메뉴에서 주문할 수 없는 조합입니다.</p>
+                          <>
+                            <p>품절되었거나 현재 메뉴에서 주문할 수 없는 조합입니다.</p>
+
+                            {/* 품절된 맛의 이름 표시 */}
+                            {soldOutNames.length > 0 && (
+                              <p className="mt-1 text-sm text-red-600">
+                                품절된 맛: {soldOutNames.join(", ")}
+                              </p>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>
