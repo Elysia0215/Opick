@@ -70,26 +70,6 @@ OPICK은 **색깔 · 취향 추천, 알레르기 빼기, 당류 합계 게이지
 | 진유석 | [@db39500-oss](https://github.com/db39500-oss) | 메뉴        | 맛 목록 · 검색 · 상세, 필터, 추천 메뉴    | 사이즈 · 용기 관리, 대시보드 일부 |
 | 김동현 | [@murur](https://github.com/murur)             | 주문        | 사이즈 · 맛 · 토핑, 장바구니, 모의 결제   | 주문 관리, 토핑 관리              |
 
-## 🚀 실행 방법
-
-```bash
-npm install
-npm run dev
-```
-
-브라우저에서 http://localhost:3000 을 엽니다.
-
-### 환경 변수
-
-프로젝트 폴더에 `.env.local` 파일을 만들고 아래 이름으로 값을 넣습니다. **값은 팀 내부에서만 공유하고 깃허브에 올리지 않습니다.**
-
-| 이름                     | 용도                          |
-| ------------------------ | ----------------------------- |
-| `DATABASE_URL`           | Supabase PostgreSQL 연결 주소 |
-| `DATABASE_SSL_CERT_PATH` | DB SSL 인증서 파일 경로       |
-| `DATABASE_SSL_CERT`      | DB SSL 인증서 내용 (배포용)   |
-| `SESSION_SECRET`         | 로그인 세션 암호화 키         |
-
 ## 📁 폴더 구조
 
 Next.js App Router 방식이라 **`app/` 안의 폴더 이름이 곧 주소**입니다. (예: `app/flavors/page.tsx` → `/flavors`)
